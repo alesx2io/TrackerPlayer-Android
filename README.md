@@ -1,3 +1,11 @@
+> **Tracker Player (Android)** — this is a fork of [PixelPlayer](https://github.com/PixelPlayerHQ/PixelPlayerOSS) that adds a client for the community-run Ye tracker ([yetracker.cc](https://yetracker.cc)): browse sections and eras, stream, search with filters, download and build playlists. The app is called **Ye Player** on the device.
+>
+> **Unofficial project.** It is not affiliated with, endorsed or sponsored by Ye, his labels or yetracker.cc. No audio, artwork or lyrics are stored in this repository: the app only reads what the tracker makes publicly available. Licensed under the GNU GPLv3, like the original project.
+>
+> Downloads and the companion repository: **[alesx2io/TrackerPlayer](https://github.com/alesx2io/TrackerPlayer)**. Everything below is the original README.
+
+---
+
 
 <p align="center">
   <img src="assets/PixelPlayerOSS.svg" alt="App Icon" height="250"/>
