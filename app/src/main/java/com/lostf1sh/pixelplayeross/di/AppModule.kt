@@ -245,7 +245,8 @@ object AppModule {
             .diskCache {
                 DiskCache.Builder()
                     .directory(context.cacheDir.resolve("image_cache"))
-                    .maxSizeBytes(100L * 1024 * 1024)
+                    // Ye Player: le copertine delle ere su yetracker.cc pesano ~2,5 MB l'una.
+                    .maxSizeBytes(512L * 1024 * 1024)
                     .build()
             }
             .respectCacheHeaders(false)

@@ -101,6 +101,66 @@ fun AppNavigation(
             startDestination = initialRoute
         ) {
             composable(
+                Screen.Tracker.route,
+                enterTransition = {
+                    mainRootEnterTransition(
+                        fromRoute = initialState.destination.route,
+                        toRoute = targetState.destination.route,
+                        fallback = enterTransition()
+                    )
+                },
+                exitTransition = {
+                    mainRootExitTransition(
+                        fromRoute = initialState.destination.route,
+                        toRoute = targetState.destination.route,
+                        fallback = exitTransition()
+                    )
+                },
+                popEnterTransition = {
+                    mainRootEnterTransition(
+                        fromRoute = initialState.destination.route,
+                        toRoute = targetState.destination.route,
+                        fallback = popEnterTransition()
+                    )
+                },
+                popExitTransition = {
+                    mainRootExitTransition(
+                        fromRoute = initialState.destination.route,
+                        toRoute = targetState.destination.route,
+                        fallback = popExitTransition()
+                    )
+                },
+            ) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
+                    com.lostf1sh.pixelplayeross.presentation.yetracker.TrackerScreen(
+                        navController = navController,
+                        playerViewModel = playerViewModel
+                    )
+                }
+            }
+            composable(
+                route = Screen.TrackerEra.route,
+                arguments = listOf(
+                    navArgument("tabKey") { type = NavType.StringType },
+                    navArgument("eraIndex") { type = NavType.IntType }
+                ),
+                enterTransition = { enterTransition() },
+                exitTransition = { exitTransition() },
+                popEnterTransition = { popEnterTransition() },
+                popExitTransition = { popExitTransition() },
+            ) { backStackEntry ->
+                val tabKey = backStackEntry.arguments?.getString("tabKey") ?: "main"
+                val eraIndex = backStackEntry.arguments?.getInt("eraIndex") ?: 0
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
+                    com.lostf1sh.pixelplayeross.presentation.yetracker.TrackerEraScreen(
+                        tabKey = tabKey,
+                        eraIndex = eraIndex,
+                        navController = navController,
+                        playerViewModel = playerViewModel
+                    )
+                }
+            }
+            composable(
                 Screen.Home.route,
                 enterTransition = {
                     mainRootEnterTransition(
@@ -685,6 +745,17 @@ fun AppNavigation(
                 }
             }
             composable(
+                Screen.YeSettings.route,
+                enterTransition = { enterTransition() },
+                exitTransition = { exitTransition() },
+                popEnterTransition = { popEnterTransition() },
+                popExitTransition = { popExitTransition() },
+            ) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
+                    com.lostf1sh.pixelplayeross.presentation.yetracker.YeSettingsScreen(onBack = { navController.popBackStack() })
+                }
+            }
+            composable(
                 Screen.CloudDownloads.route,
                 enterTransition = { enterTransition() },
                 exitTransition = { exitTransition() },
@@ -692,7 +763,7 @@ fun AppNavigation(
                 popExitTransition = { popExitTransition() },
             ) {
                 ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    CloudDownloadsScreen(onBack = { navController.popBackStack() })
+                    CloudDownloadsScreen(onBack = { navController.popBackStack() }, playerViewModel = playerViewModel)
                 }
             }
             composable(
@@ -748,6 +819,7 @@ fun AppNavigation(
 }
 
 private fun String.toRoute(): String = when (this) {
+    LaunchTab.TRACKER -> Screen.Tracker.route
     LaunchTab.SEARCH -> Screen.Search.route
     LaunchTab.LIBRARY -> Screen.Library.route
     else -> Screen.Home.route

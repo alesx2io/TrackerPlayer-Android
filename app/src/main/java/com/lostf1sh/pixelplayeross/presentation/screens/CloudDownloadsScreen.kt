@@ -1,10 +1,22 @@
 package com.lostf1sh.pixelplayeross.presentation.screens
 
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Search
 import android.text.format.Formatter
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.rounded.Add
+import kotlinx.coroutines.launch
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.SelectAll
+import androidx.compose.material.icons.rounded.Deselect
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +36,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Error
 import androidx.compose.material.icons.rounded.HourglassTop
@@ -73,13 +84,44 @@ import com.lostf1sh.pixelplayeross.presentation.viewmodel.CloudDownloadsViewMode
 @Composable
 fun CloudDownloadsScreen(
     onBack: () -> Unit,
+    playerViewModel: com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel,
     viewModel: CloudDownloadsViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val exportFolder by viewModel.exportFolder.collectAsStateWithLifecycle(initialValue = null)
     val queueingAll by viewModel.queueingAll.collectAsStateWithLifecycle()
+    val wifiOnly by viewModel.wifiOnly.collectAsStateWithLifecycle()
+    val subfolders by viewModel.subfolders.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var confirmDownloadAll by rememberSaveable { mutableStateOf(false) }
+    // Ye Player: selezione multipla (pressione lunga), eliminazione e aggiunta a playlist.
+    var selectedIds by rememberSaveable { mutableStateOf(emptySet<String>()) }
+    val selecting = selectedIds.isNotEmpty()
+    var confirmDeleteSelected by rememberSaveable { mutableStateOf(false) }
+    var confirmDeleteAll by rememberSaveable { mutableStateOf(false) }
+    var playlistSongs by androidx.compose.runtime.remember { mutableStateOf<List<com.lostf1sh.pixelplayeross.data.model.Song>?>(null) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val allDownloads = state.active + state.failed + state.completed
+    // Se un download selezionato sparisce (eliminato altrove) esce dalla selezione.
+    LaunchedEffect(allDownloads) {
+        val ids = allDownloads.mapTo(HashSet()) { it.downloadId }
+        if (selectedIds.any { it !in ids }) selectedIds = selectedIds.filterTo(HashSet()) { it in ids }
+    }
+    androidx.activity.compose.BackHandler(enabled = selecting) { selectedIds = emptySet() }
+    val toggle: (OfflineDownload) -> Unit = { d ->
+        selectedIds = if (d.downloadId in selectedIds) selectedIds - d.downloadId else selectedIds + d.downloadId
+    }
+    // Ye Player: ricerca tra i download.
+    val yeSearchEnabled = com.lostf1sh.pixelplayeross.presentation.yetracker.rememberYeSearchEnabled(
+        com.lostf1sh.pixelplayeross.presentation.yetracker.YeSearchPlace.DOWNLOADS
+    )
+    var yeSearching by rememberSaveable { mutableStateOf(false) }
+    var yeQuery by rememberSaveable { mutableStateOf("") }
+    val yeFilter: (List<OfflineDownload>) -> List<OfflineDownload> = { list ->
+        if (yeSearching && yeQuery.isNotBlank()) list.filter {
+            com.lostf1sh.pixelplayeross.presentation.yetracker.yeMatches(yeQuery, it.title, it.sourceUri.substringAfterLast('/'))
+        } else list
+    }
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         uri?.let(viewModel::selectExportFolder)
     }
@@ -110,8 +152,113 @@ fun CloudDownloadsScreen(
         )
     }
 
+    if (confirmDeleteSelected || confirmDeleteAll) {
+        val targets = if (confirmDeleteAll) allDownloads else allDownloads.filter { it.downloadId in selectedIds }
+        val bytes = targets.sumOf { it.bytesDownloaded.coerceAtLeast(0L) }
+        AlertDialog(
+            onDismissRequest = { confirmDeleteSelected = false; confirmDeleteAll = false },
+            title = {
+                Text(
+                    if (confirmDeleteAll) stringResource(R.string.ye_downloads_delete_all_q)
+                    else androidx.compose.ui.res.pluralStringResource(R.plurals.ye_downloads_delete_selected_q, targets.size, targets.size)
+                )
+            },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.ye_downloads_delete_body,
+                        androidx.compose.ui.res.pluralStringResource(R.plurals.ye_songs_count, targets.size, targets.size),
+                        Formatter.formatShortFileSize(context, bytes),
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.removeMany(targets)
+                    selectedIds = emptySet()
+                    confirmDeleteSelected = false
+                    confirmDeleteAll = false
+                }) {
+                    Text(
+                        stringResource(if (confirmDeleteAll) R.string.ye_downloads_delete_all else R.string.ye_delete),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDeleteSelected = false; confirmDeleteAll = false }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            }
+        )
+    }
+
+    playlistSongs?.let { songs ->
+        val playlistViewModel: com.lostf1sh.pixelplayeross.presentation.viewmodel.PlaylistViewModel = hiltViewModel()
+        val playlistState by playlistViewModel.uiState.collectAsStateWithLifecycle()
+        com.lostf1sh.pixelplayeross.presentation.components.PlaylistBottomSheet(
+            playlistUiState = playlistState,
+            songs = kotlinx.collections.immutable.persistentListOf<com.lostf1sh.pixelplayeross.data.model.Song>().addAll(songs),
+            onDismiss = { playlistSongs = null; selectedIds = emptySet() },
+            bottomBarHeight = 0.dp,
+            playerViewModel = playerViewModel,
+            playlistViewModel = playlistViewModel,
+        )
+    }
+
     Scaffold(
+        bottomBar = {
+            androidx.compose.animation.AnimatedVisibility(
+                visible = selecting,
+                enter = androidx.compose.animation.slideInVertically { it } + androidx.compose.animation.fadeIn(),
+                exit = androidx.compose.animation.slideOutVertically { it } + androidx.compose.animation.fadeOut(),
+            ) {
+                DownloadsSelectionBar(
+                    modifier = Modifier.padding(bottom = MiniPlayerHeight + 8.dp),
+                    onAddToPlaylist = {
+                        val chosen = allDownloads.filter { it.downloadId in selectedIds }
+                        scope.launch {
+                            val songs = viewModel.songsFor(chosen)
+                            if (songs.isEmpty()) {
+                                Toast.makeText(context, context.getString(R.string.ye_downloads_no_library_songs), Toast.LENGTH_SHORT).show()
+                            } else {
+                                playlistSongs = songs
+                            }
+                        }
+                    },
+                    onDelete = { confirmDeleteSelected = true },
+                )
+            }
+        },
         topBar = {
+            if (selecting) {
+                TopAppBar(
+                    title = {
+                        Text(
+                            androidx.compose.ui.res.pluralStringResource(R.plurals.ye_selected_count, selectedIds.size, selectedIds.size),
+                            fontWeight = FontWeight.Bold
+                        )
+                    },
+                    navigationIcon = {
+                        FilledTonalIconButton(onClick = { selectedIds = emptySet() }) {
+                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.ye_cancel_selection))
+                        }
+                    },
+                    actions = {
+                        val allSelected = selectedIds.size == allDownloads.size
+                        IconButton(onClick = {
+                            selectedIds = if (allSelected) emptySet() else allDownloads.mapTo(HashSet()) { it.downloadId }
+                        }) {
+                            Icon(
+                                if (allSelected) Icons.Rounded.Deselect else Icons.Rounded.SelectAll,
+                                contentDescription = stringResource(if (allSelected) R.string.ye_deselect_all else R.string.ye_select_all)
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                )
+                return@Scaffold
+            }
             TopAppBar(
                 title = {
                     Text(
@@ -130,6 +277,13 @@ fun CloudDownloadsScreen(
                             Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.auth_cd_back)
                         )
+                    }
+                },
+                actions = {
+                    if (yeSearchEnabled) {
+                        androidx.compose.material3.IconButton(onClick = { yeSearching = !yeSearching; if (!yeSearching) yeQuery = "" }) {
+                            Icon(androidx.compose.material.icons.Icons.Rounded.Search, contentDescription = stringResource(R.string.ye_search_songs))
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -151,6 +305,14 @@ fun CloudDownloadsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
+                com.lostf1sh.pixelplayeross.presentation.yetracker.YeFolderSearchField(
+                    visible = yeSearching && yeSearchEnabled,
+                    query = yeQuery,
+                    onQueryChange = { yeQuery = it },
+                    onClose = { yeSearching = false; yeQuery = "" },
+                )
+            }
+            item {
                 StorageSummaryCard(
                     usedBytes = state.usedBytes,
                     completedCount = state.completed.size,
@@ -164,7 +326,7 @@ fun CloudDownloadsScreen(
                     enabled = !queueingAll,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(Icons.Rounded.CloudDownload, contentDescription = null)
+                    Icon(Icons.Rounded.Download, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(
                         stringResource(
@@ -175,11 +337,37 @@ fun CloudDownloadsScreen(
                 }
             }
 
+            if (allDownloads.isNotEmpty()) {
+                item {
+                    androidx.compose.material3.FilledTonalButton(
+                        onClick = { confirmDeleteAll = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
+                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                        ),
+                    ) {
+                        Icon(Icons.Rounded.DeleteSweep, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.ye_downloads_delete_all))
+                    }
+                }
+            }
+
             item {
                 ExportFolderCard(
                     folderName = exportFolder?.name,
                     onChoose = { folderPicker.launch(exportFolder?.uri) },
                     onClear = viewModel::clearExportFolder
+                )
+            }
+
+            item {
+                YeDownloadOptionsCard(
+                    wifiOnly = wifiOnly,
+                    onWifiOnly = viewModel::setWifiOnly,
+                    subfolders = subfolders,
+                    onSubfolders = viewModel::setSubfolders,
                 )
             }
 
@@ -194,8 +382,14 @@ fun CloudDownloadsScreen(
                         count = state.active.size
                     )
                 }
-                items(state.active, key = OfflineDownload::downloadId) { download ->
-                    DownloadItemCard(download = download, onRemove = { viewModel.remove(download) })
+                items(yeFilter(state.active), key = OfflineDownload::downloadId) { download ->
+                    DownloadItemCard(
+                        download = download,
+                        onRemove = { viewModel.remove(download) },
+                        selecting = selecting,
+                        selected = download.downloadId in selectedIds,
+                        onToggleSelect = { toggle(download) },
+                    )
                 }
             }
 
@@ -206,11 +400,14 @@ fun CloudDownloadsScreen(
                         count = state.failed.size
                     )
                 }
-                items(state.failed, key = OfflineDownload::downloadId) { download ->
+                items(yeFilter(state.failed), key = OfflineDownload::downloadId) { download ->
                     DownloadItemCard(
                         download = download,
                         onRemove = { viewModel.remove(download) },
-                        onRetry = { viewModel.retry(download) }
+                        onRetry = { viewModel.retry(download) },
+                        selecting = selecting,
+                        selected = download.downloadId in selectedIds,
+                        onToggleSelect = { toggle(download) },
                     )
                 }
             }
@@ -222,13 +419,16 @@ fun CloudDownloadsScreen(
                         count = state.completed.size
                 )
                 }
-                items(state.completed, key = OfflineDownload::downloadId) { download ->
+                items(yeFilter(state.completed), key = OfflineDownload::downloadId) { download ->
                     DownloadItemCard(
                         download = download,
                         onRemove = { viewModel.remove(download) },
                         onExport = if (exportFolder != null && download.localPath != null) {
                             { viewModel.export(download) }
-                        } else null
+                        } else null,
+                        selecting = selecting,
+                        selected = download.downloadId in selectedIds,
+                        onToggleSelect = { toggle(download) },
                     )
                 }
             }
@@ -247,36 +447,58 @@ private fun ExportFolderCard(
             modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
+            Text("Cartella dei download", style = MaterialTheme.typography.titleMedium)
             Text(
-                stringResource(R.string.cloud_download_export_folder_title),
-                style = MaterialTheme.typography.titleMedium
-            )
-            Text(
-                stringResource(R.string.cloud_download_export_folder_description),
+                "I brani di Ye Tracker vengono salvati qui con il nome usato dal tracker " +
+                    "(es. \"⭐ Dream Come True.mp3\") e si riproducono dal file. Senza una cartella " +
+                    "restano nella memoria privata dell'app.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (folderName != null) {
                 Text(
-                    stringResource(R.string.cloud_download_export_folder_selected, folderName),
+                    "Cartella: $folderName",
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
             OutlinedButton(onClick = onChoose) {
-                Text(
-                    stringResource(
-                        if (folderName == null) R.string.cloud_download_export_choose_folder
-                        else R.string.cloud_download_export_change_folder
-                    )
-                )
+                Text(if (folderName == null) "Scegli cartella" else "Cambia cartella")
             }
             if (folderName != null) {
-                TextButton(onClick = onClear) {
-                    Text(stringResource(R.string.cloud_download_export_disable))
-                }
+                TextButton(onClick = onClear) { Text("Usa la memoria dell'app") }
             }
+        }
+    }
+}
+
+@Composable
+private fun YeDownloadOptionsCard(
+    wifiOnly: Boolean,
+    onWifiOnly: (Boolean) -> Unit,
+    subfolders: Boolean,
+    onSubfolders: (Boolean) -> Unit,
+) {
+    ElevatedCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp)) {
+        Column(Modifier.padding(vertical = 8.dp)) {
+            Text(
+                "Opzioni",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 4.dp)
+            )
+            androidx.compose.material3.ListItem(
+                headlineContent = { Text("Solo con Wi-Fi") },
+                supportingContent = { Text("I download partono solo su reti non a consumo") },
+                trailingContent = { androidx.compose.material3.Switch(checked = wifiOnly, onCheckedChange = onWifiOnly) },
+                colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = Color.Transparent),
+            )
+            androidx.compose.material3.ListItem(
+                headlineContent = { Text("Sottocartelle Sezione/Era") },
+                supportingContent = { Text("Es. Best Of/Graduation/⭐ Brano.mp3; disattivato salva tutto nella cartella") },
+                trailingContent = { androidx.compose.material3.Switch(checked = subfolders, onCheckedChange = onSubfolders) },
+                colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = Color.Transparent),
+            )
         }
     }
 }
@@ -350,15 +572,29 @@ private fun DownloadItemCard(
     download: OfflineDownload,
     onRemove: () -> Unit,
     onRetry: (() -> Unit)? = null,
-    onExport: (() -> Unit)? = null
+    onExport: (() -> Unit)? = null,
+    selecting: Boolean = false,
+    selected: Boolean = false,
+    onToggleSelect: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val visual = download.status.visual()
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     ElevatedCard(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            // Pressione lunga: inizia la selezione; durante la selezione un tocco aggiunge o toglie.
+            .combinedClickable(
+                onClick = { if (selecting) onToggleSelect() },
+                onLongClick = {
+                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                    onToggleSelect()
+                },
+            ),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
+            containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer
         )
     ) {
         Row(
@@ -371,11 +607,19 @@ private fun DownloadItemCard(
                     .background(visual.containerColor(), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = visual.icon,
-                    contentDescription = null,
-                    tint = visual.contentColor()
-                )
+                if (selecting) {
+                    Icon(
+                        imageVector = if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                        contentDescription = null,
+                        tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    Icon(
+                        imageVector = visual.icon,
+                        contentDescription = null,
+                        tint = visual.contentColor()
+                    )
+                }
             }
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -389,7 +633,8 @@ private fun DownloadItemCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = download.provider.replaceFirstChar { it.uppercase() },
+                    text = if (download.provider.equals("yetracker", ignoreCase = true)) "Ye Tracker"
+                        else download.provider.replaceFirstChar { it.uppercase() },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1
@@ -419,6 +664,7 @@ private fun DownloadItemCard(
                     }
                 }
             }
+            if (selecting) return@Row
             onRetry?.let {
                 IconButton(onClick = it) {
                     Icon(
@@ -447,6 +693,31 @@ private fun DownloadItemCard(
     }
 }
 
+/** Azioni sui download selezionati, sopra il mini player. */
+@Composable
+private fun DownloadsSelectionBar(onAddToPlaylist: () -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier) {
+    androidx.compose.material3.Surface(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        tonalElevation = 3.dp,
+        shadowElevation = 6.dp,
+    ) {
+        Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+            TextButton(onClick = onAddToPlaylist, modifier = Modifier.weight(1f)) {
+                Icon(Icons.Rounded.Add, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.ye_btn_add_playlist), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            TextButton(onClick = onDelete, modifier = Modifier.weight(1f)) {
+                Icon(Icons.Rounded.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.ye_delete), color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+}
+
 @Composable
 private fun DownloadsEmptyState() {
     Column(
@@ -456,7 +727,7 @@ private fun DownloadsEmptyState() {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(
-            Icons.Rounded.CloudDownload,
+            Icons.Rounded.Download,
             contentDescription = null,
             modifier = Modifier.size(64.dp),
             tint = MaterialTheme.colorScheme.primary
@@ -495,7 +766,7 @@ private fun OfflineDownloadStatus.visual(): DownloadVisual = when (this) {
         { MaterialTheme.colorScheme.onTertiaryContainer }
     )
     OfflineDownloadStatus.DOWNLOADING -> DownloadVisual(
-        Icons.Rounded.CloudDownload,
+        Icons.Rounded.Download,
         { MaterialTheme.colorScheme.primaryContainer },
         { MaterialTheme.colorScheme.onPrimaryContainer }
     )

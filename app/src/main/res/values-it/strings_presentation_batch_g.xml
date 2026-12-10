@@ -50,11 +50,11 @@
     <string name="device_capabilities_report_generate">Genera report</string>
     <string name="device_capabilities_report_regenerate">Rigenera</string>
     <string name="device_capabilities_report_share">Condividi</string>
-    <string name="device_capabilities_report_share_title">Report prestazioni PixelPlayer</string>
+    <string name="device_capabilities_report_share_title">Report prestazioni Ye Player</string>
     <string name="device_capabilities_report_title">Report prestazioni</string>
     <string name="device_capabilities_review_title">Riproduzione da rivedere</string>
     <string name="device_capabilities_storage_available">Disponibile</string>
-    <string name="device_capabilities_storage_cloud_count">%1$d brani cloud</string>
+    <string name="device_capabilities_storage_cloud_count">%1$d brani del tracker</string>
     <string name="device_capabilities_storage_device_used">Dispositivo usato</string>
     <string name="device_capabilities_storage_less_than_one_percent">&amp;lt;1%</string>
     <string name="device_capabilities_storage_music_count">%1$d brani locali</string>
@@ -255,7 +255,7 @@
     <string name="presentation_batch_g_lyrics_offset_seconds_fmt">%1$+.1fs</string>
     <string name="presentation_batch_g_lyrics_offset_zero">0s</string>
     <string name="presentation_batch_g_no">No</string>
-    <string name="presentation_batch_g_player_cd_cloud_stream">Streaming cloud</string>
+    <string name="presentation_batch_g_player_cd_cloud_stream">Streaming</string>
     <string name="presentation_batch_g_player_cd_collapse">Comprimi player</string>
     <string name="presentation_batch_g_player_cd_lyrics">Testi</string>
     <string name="presentation_batch_g_player_cd_queue">Coda</string>
@@ -356,21 +356,21 @@
     <string name="presentation_batch_g_stats_title">Statistiche di ascolto</string>
     <string name="presentation_batch_g_stats_top_three_share_label">Quota top 3</string>
     <string name="presentation_batch_g_stats_track_concentration_subtitle">Come il tuo tempo di ascolto è distribuito tra i tuoi brani principali.</string>
-    <string name="presentation_batch_g_streaming_subtitle">Riproduci in streaming la musica dai tuoi account cloud</string>
-    <string name="presentation_batch_g_streaming_title">Streaming cloud</string>
+    <string name="presentation_batch_g_streaming_subtitle">Ascolta in streaming dai tuoi server Navidrome o Jellyfin</string>
+    <string name="presentation_batch_g_streaming_title">Server musicali</string>
     <string name="presentation_batch_g_sync_percent">%1$d%%</string>
     <string name="presentation_batch_g_topbar_build_debug">Debug</string>
     <string name="presentation_batch_g_topbar_build_stable">Stabile</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Changelog</string>
     <string name="presentation_batch_g_yes">Sì</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayerOSS divide i tag degli artisti usando delimitatori di carattere (/, ;, &amp;) e delimitatori di parola (feat., ft., vs., x). I delimitatori di parola vengono riconosciuti senza distinzione tra maiuscole e minuscole.
+    <string name="presentation_batch_g_artist_info_body">Ye Player divide i tag degli artisti usando delimitatori di carattere (/, ;, &amp;) e delimitatori di parola (feat., ft., vs., x). I delimitatori di parola vengono riconosciuti senza distinzione tra maiuscole e minuscole.
 
 "Estrai artisti dal titolo" rileva schemi come (feat. Artista) nei titoli dei brani.
 
 La barra rovesciata (\) può essere usata per l\'escape dei delimitatori di carattere.</string>
-    <string name="presentation_batch_g_beta_sheet_welcome_title">Benvenuto in PixelPlayerOSS %1$s</string>
-    <string name="presentation_batch_g_beta_sheet_before_2">Aggiorna all\'ultima versione di PixelPlayerOSS e verifica che il problema si presenti ancora.</string>
-    <string name="presentation_batch_g_beta_sheet_env_version">Versione di PixelPlayerOSS:</string>
+    <string name="presentation_batch_g_beta_sheet_welcome_title">Benvenuto in Ye Player %1$s</string>
+    <string name="presentation_batch_g_beta_sheet_before_2">Aggiorna all\'ultima versione di Ye Player e verifica che il problema si presenti ancora.</string>
+    <string name="presentation_batch_g_beta_sheet_env_version">Versione di Ye Player:</string>
     <string-array name="presentation_batch_g_changelog_060_whats_new">
         <item>Riprodotte di recente e il ripristino della coda persistente mantengono pronta la tua sessione di ascolto.</item>
         <item>Ora sono inclusi Backup e ripristino v3 e gli strumenti di gestione degli account.</item>

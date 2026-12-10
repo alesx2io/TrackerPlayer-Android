@@ -63,6 +63,9 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
     lateinit var libraryStateHolder: dagger.Lazy<LibraryStateHolder>
 
     @Inject
+    lateinit var cloudOfflineRepository: dagger.Lazy<com.lostf1sh.pixelplayeross.data.offline.CloudOfflineRepository>
+
+    @Inject
     lateinit var userPreferencesRepository: dagger.Lazy<UserPreferencesRepository>
 
     @Inject
@@ -138,6 +141,12 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
         }
 
         ProcessLifecycleOwner.get().lifecycle.addObserver(appLifecycleObserver)
+        // Ye Player: indice dei brani scaricati per il badge nelle liste.
+        startupScope.launch {
+            cloudOfflineRepository.get().observeCompleted().collect { downloads ->
+                com.lostf1sh.pixelplayeross.data.yetracker.YeDownloadIndex.update(downloads.mapTo(HashSet()) { it.sourceUri })
+            }
+        }
 
         registerActivityLifecycleCallbacks(PhoneOrientationPolicy)
 
@@ -176,6 +185,8 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
                 add(localArtworkCoilFetcherFactory.get())
                 add(navidromeCoilFetcherFactory.get())
                 add(jellyfinCoilFetcherFactory.get())
+                add(com.lostf1sh.pixelplayeross.data.yetracker.YeEmbeddedArtKeyer())
+                add(com.lostf1sh.pixelplayeross.data.yetracker.YeEmbeddedArtFetcher.Factory(this@PixelPlayerApplication))
             }
             .build()
     }

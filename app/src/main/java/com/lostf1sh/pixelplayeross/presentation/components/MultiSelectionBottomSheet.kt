@@ -1,5 +1,6 @@
 package com.lostf1sh.pixelplayeross.presentation.components
 
+import androidx.compose.material.icons.rounded.Download
 import android.app.Activity
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -30,7 +31,6 @@ import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
@@ -360,7 +360,7 @@ fun MultiSelectionBottomSheet(
                                 }
                             ) {
                                 Icon(
-                                    Icons.Rounded.CloudDownload,
+                                    Icons.Rounded.Download,
                                     contentDescription = stringResource(R.string.cloud_download_selected)
                                 )
                                 Spacer(Modifier.width(10.dp))

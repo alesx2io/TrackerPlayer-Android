@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -285,7 +286,16 @@ private fun GenreCard(
                     .align(Alignment.BottomEnd)
                     .offset(x = 16.dp, y = 16.dp) 
             ) {
-                SmartImage(
+                // Ye Player: i "generi" sono le sezioni del tracker: al posto dell'icona generica
+                // c'è la loro emoji.
+                val yeSection = remember(genre.name) { com.lostf1sh.pixelplayeross.data.yetracker.yeSectionForLabel(genre.name) }
+                if (yeSection != null) {
+                    Text(
+                        yeSection.emoji,
+                        fontSize = 52.sp,
+                        modifier = Modifier.align(Alignment.Center).offset(x = (-10).dp, y = (-10).dp),
+                    )
+                } else SmartImage(
                     model = GenreIconProvider.getGenreImageResource(genre.name, customIcons),
                     contentDescription = stringResource(R.string.cd_genre_illustration),
                     modifier = Modifier

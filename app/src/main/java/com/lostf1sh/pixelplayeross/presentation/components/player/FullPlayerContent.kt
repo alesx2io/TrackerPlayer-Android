@@ -1,5 +1,6 @@
 package com.lostf1sh.pixelplayeross.presentation.components.player
 
+import androidx.compose.material.icons.rounded.LibraryMusic
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
@@ -51,6 +52,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ColorScheme
@@ -117,7 +119,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Bookmark
-import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Speaker
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.AudioBookmarksViewModel
@@ -553,6 +554,106 @@ fun FullPlayerContent(
         Unit
     }
 
+    var showYeVersionInfo by remember(song.id) { mutableStateOf(false) }
+
+    // Ye Player: pulsanti, stile della barra e gesti scelti in Impostazioni → In riproduzione.
+    val yeContext = LocalContext.current
+    remember { com.lostf1sh.pixelplayeross.data.yetracker.YePlayerPrefs.load(yeContext) }
+    val yeLayout by com.lostf1sh.pixelplayeross.data.yetracker.YePlayerPrefs.layout.collectAsStateWithLifecycle()
+    val yeBehavior by com.lostf1sh.pixelplayeross.data.yetracker.YePlayerPrefs.behavior.collectAsStateWithLifecycle()
+    val isYeTrackerSong = remember(song.id) { com.lostf1sh.pixelplayeross.data.yetracker.YeTrackerRepository.isTrackerSong(song) }
+    val yeSettingsViewModel: com.lostf1sh.pixelplayeross.presentation.viewmodel.SettingsViewModel = hiltViewModel()
+    val yePlaybackSpeed by yeSettingsViewModel.playbackSpeed.collectAsStateWithLifecycle()
+    val yeTimerDisplay by playerViewModel.activeTimerValueDisplay.collectAsStateWithLifecycle()
+    val yeTimerMinutes by playerViewModel.activeTimerDurationMinutes.collectAsStateWithLifecycle()
+    val yePlayCount by playerViewModel.playCount.collectAsStateWithLifecycle()
+    val yeEndOfTrack by playerViewModel.isEndOfTrackTimerActive.collectAsStateWithLifecycle()
+    var showYeSpeedSheet by remember { mutableStateOf(false) }
+    var showYePlaylistSheet by remember { mutableStateOf(false) }
+    var showYeTimerSheet by remember { mutableStateOf(false) }
+    // Il player come pagina da scorrere: sotto ci sono le informazioni della versione (come su iOS).
+    val yeScroll = androidx.compose.foundation.rememberScrollState()
+    val yeScope = rememberCoroutineScope()
+    var yeViewportPx by remember { mutableStateOf(0) }
+    val yeScrollEnabled = yeBehavior.scrollToInfo && isYeTrackerSong
+    val yeFling = androidx.compose.foundation.gestures.ScrollableDefaults.flingBehavior()
+    LaunchedEffect(song.id) { yeScroll.scrollTo(0) }
+    LaunchedEffect(currentSheetState) { if (currentSheetState != PlayerSheetState.EXPANDED) yeScroll.scrollTo(0) }
+
+    val yeHandlers = YePlayerActionHandlers(
+        song = song,
+        isTrackerSong = isYeTrackerSong,
+        bluetoothName = bluetoothName?.takeIf { isBluetoothEnabled },
+        isShuffleEnabled = isShuffleEnabledProvider,
+        isShuffleTransitionInProgress = shuffleTransitionInProgress,
+        repeatMode = repeatModeProvider,
+        isFavorite = isFavoriteProvider,
+        isQueueActive = isFoldableTwoPane && foldableRightPane == FoldableRightPane.QUEUE,
+        isSpeedChanged = kotlin.math.abs(yePlaybackSpeed - 1f) > 0.001f,
+        isTimerActive = yeTimerDisplay != null || yeEndOfTrack,
+        onOutput = { showAudioOutputSheet = true },
+        onQueue = {
+            if (isFoldableTwoPane) {
+                foldableRightPane = if (foldableRightPane == FoldableRightPane.QUEUE) null else FoldableRightPane.QUEUE
+            } else {
+                showSongInfoBottomSheet = true
+                onShowQueueClicked()
+            }
+        },
+        onBookmark = { showSaveBookmarkDialog = true },
+        onShuffle = onShuffleToggle,
+        onRepeat = onRepeatToggle,
+        onFavorite = onFavoriteToggle,
+        onInfo = {
+            if (yeScrollEnabled && yeViewportPx > 0) {
+                yeScope.launch { yeScroll.animateScrollTo(yeViewportPx) }
+            } else {
+                showYeVersionInfo = true
+            }
+        },
+        onSpeed = { showYeSpeedSheet = true },
+        onTimer = { showYeTimerSheet = true },
+        onLyrics = { onLyricsClick() },
+        onShare = { shareSong(yeContext, song) },
+        onAddToPlaylist = { showYePlaylistSheet = true },
+        onOpenSource = { openSongSource(yeContext, song) },
+    )
+    if (showYePlaylistSheet) {
+        val yePlaylistViewModel: com.lostf1sh.pixelplayeross.presentation.viewmodel.PlaylistViewModel =
+            androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+        val yePlaylistState by yePlaylistViewModel.uiState.collectAsStateWithLifecycle()
+        com.lostf1sh.pixelplayeross.presentation.components.PlaylistBottomSheet(
+            playlistUiState = yePlaylistState,
+            songs = kotlinx.collections.immutable.persistentListOf(song),
+            onDismiss = { showYePlaylistSheet = false },
+            bottomBarHeight = 0.dp,
+            playerViewModel = playerViewModel,
+            playlistViewModel = yePlaylistViewModel,
+        )
+    }
+    if (showYeSpeedSheet) {
+        PlaybackSpeedBottomSheet(
+            speed = yePlaybackSpeed,
+            onSpeedChange = yeSettingsViewModel::setPlaybackSpeed,
+            onDismiss = { showYeSpeedSheet = false },
+        )
+    }
+    if (showYeTimerSheet) {
+        com.lostf1sh.pixelplayeross.presentation.components.TimerOptionsBottomSheet(
+            onPlayCounter = { count -> playerViewModel.playCounted(count) },
+            activeTimerValueDisplay = yeTimerDisplay,
+            activeTimerDurationMinutes = yeTimerMinutes,
+            playCount = yePlayCount,
+            isEndOfTrackTimerActive = yeEndOfTrack,
+            onDismiss = { showYeTimerSheet = false },
+            onCancelCountedPlay = { playerViewModel.cancelCountedPlay() },
+            onSetPredefinedTimer = { minutes -> playerViewModel.setSleepTimer(minutes) },
+            onSetEndOfTrackTimer = { enable -> playerViewModel.setEndOfTrackTimer(enable) },
+            onOpenCustomTimePicker = {},
+            onCancelTimer = { playerViewModel.cancelSleepTimer() },
+        )
+    }
+
     val albumCoverSection: @Composable (Modifier) -> Unit = { modifier ->
         FullPlayerAlbumCoverSection(
             song = song,
@@ -574,7 +675,8 @@ fun FullPlayerContent(
             onAlbumClick = { albumSong ->
                 playerViewModel.triggerAlbumNavigationFromPlayer(albumSong.albumId, albumSong.id)
             },
-            modifier = modifier
+            modifier = modifier,
+            swipeEnabled = yeBehavior.coverSwipe
         )
     }
 
@@ -585,6 +687,7 @@ fun FullPlayerContent(
             playbackMetadataMimeType = playbackAudioMetadata.mimeType,
             playbackMetadataBitrate = playbackAudioMetadata.bitrate,
             playbackMetadataSampleRate = playbackAudioMetadata.sampleRate,
+            playbackMetadataBitDepth = playbackAudioMetadata.bitDepth,
             currentPositionProvider = currentPositionProvider,
             totalDurationValue = totalDurationValue,
             showPlayerFileInfo = showPlayerFileInfo,
@@ -620,7 +723,16 @@ fun FullPlayerContent(
             isFavoriteProvider = isFavoriteProvider,
             onShuffleToggle = onShuffleToggle,
             onRepeatToggle = onRepeatToggle,
-            onFavoriteToggle = onFavoriteToggle
+            onFavoriteToggle = onFavoriteToggle,
+            bottomRow = { rowModifier -> YeBottomActionRow(yeLayout.bottom, yeHandlers, rowModifier) }
+        )
+    }
+    // Ye Player: informazioni della versione del tracker (pulsante Info del player).
+    if (showYeVersionInfo) {
+        com.lostf1sh.pixelplayeross.presentation.yetracker.YeVersionInfoSheet(
+            song = song,
+            onPlaySong = { picked -> playerViewModel.playSongs(listOf(picked), picked, picked.album) },
+            onDismiss = { showYeVersionInfo = false },
         )
     }
 
@@ -674,7 +786,7 @@ fun FullPlayerContent(
     Scaffold(
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets.safeDrawing,
-        modifier = Modifier.pointerInput(currentSheetState, queueGestureBottomExclusionPx) {
+        modifier = Modifier.pointerInput(currentSheetState, queueGestureBottomExclusionPx, yeScrollEnabled && !useTwoPaneLayout) {
             val queueDragActivationThresholdPx = 4.dp.toPx()
             val quickFlickVelocityThreshold = -520f
 
@@ -683,6 +795,41 @@ fun FullPlayerContent(
                 val isFullyExpanded = currentSheetState == PlayerSheetState.EXPANDED && expansionFractionProvider() >= 0.99f
 
                 if (!isFullyExpanded) {
+                    return@awaitEachGesture
+                }
+
+                // Ye Player: il player si scorre come una pagina (informazioni sotto). In cima, uno
+                // swipe verso il basso non viene preso qui e chiude il player come sempre.
+                if (yeScrollEnabled && !useTwoPaneLayout) {
+                    val slop = viewConfiguration.touchSlop
+                    val tracker = VelocityTracker()
+                    tracker.addPosition(down.uptimeMillis, down.position)
+                    var total = 0f
+                    var scrolling = false
+                    var released = false
+                    drag(down.id) { change ->
+                        if (released) return@drag
+                        val dy = change.positionChange().y
+                        tracker.addPosition(change.uptimeMillis, change.position)
+                        if (!scrolling) {
+                            if (change.isConsumed) { released = true; return@drag }
+                            total += dy
+                            if (kotlin.math.abs(total) < slop) return@drag
+                            // In cima e verso il basso: lo lascia al pannello del player (chiusura).
+                            if (total > 0 && yeScroll.value == 0) { released = true; return@drag }
+                            scrolling = true
+                        }
+                        change.consume()
+                        yeScroll.dispatchRawDelta(-dy)
+                    }
+                    if (scrolling) {
+                        val velocity = tracker.calculateVelocity().y
+                        yeScope.launch {
+                            yeScroll.scroll {
+                                with(yeFling) { performFling(-velocity) }
+                            }
+                        }
+                    }
                     return@awaitEachGesture
                 }
 
@@ -751,7 +898,8 @@ fun FullPlayerContent(
                         titleContentColor = LocalMaterialTheme.current.onPrimaryContainer,
                     ),
                     title = {
-                        if (!isOutputConnecting) {
+                        // Ye Player: la scritta "In riproduzione" si può nascondere (spenta di base).
+                        if (!isOutputConnecting && yeBehavior.showTitle) {
                             AnimatedVisibility(visible = (!isExternalOutputActive)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
@@ -765,7 +913,7 @@ fun FullPlayerContent(
 
                                     if (currentSong != null && currentSong.contentUriString.startsWith("http")) {
                                         Icon(
-                                            imageVector = androidx.compose.material.icons.Icons.Rounded.Cloud,
+                                            imageVector = androidx.compose.material.icons.Icons.Rounded.LibraryMusic,
                                             contentDescription = stringResource(R.string.presentation_batch_g_player_cd_cloud_stream),
                                             tint = LocalMaterialTheme.current.onPrimaryContainer.copy(alpha = 0.6f),
                                             modifier = Modifier.padding(start = 8.dp).size(16.dp)
@@ -799,82 +947,12 @@ fun FullPlayerContent(
                         }
                     },
                     actions = {
-                        Row(
-                            modifier = Modifier
-                                .padding(end = 14.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            val bluetoothOutputName = bluetoothName?.takeIf { isBluetoothEnabled }
-                            Box(
-                                modifier = Modifier
-                                    .size(42.dp)
-                                    .clip(CircleShape)
-                                    .background(playerOnAccentColor.copy(alpha = 0.7f))
-                                    .clickable { showAudioOutputSheet = true },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = if (bluetoothOutputName != null) {
-                                        Icons.Rounded.Bluetooth
-                                    } else {
-                                        Icons.Rounded.Speaker
-                                    },
-                                    contentDescription = bluetoothOutputName
-                                        ?: stringResource(R.string.player_audio_output_title),
-                                    tint = playerAccentColor
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .size(42.dp)
-                                    .clip(CircleShape)
-                                    .background(playerOnAccentColor.copy(alpha = 0.7f))
-                                    .clickable { showSaveBookmarkDialog = true },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Bookmark,
-                                    contentDescription = stringResource(R.string.audio_bookmarks_cd_add),
-                                    tint = playerAccentColor
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .size(42.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (isFoldableTwoPane && foldableRightPane == FoldableRightPane.QUEUE) {
-                                            playerAccentColor.copy(alpha = 0.9f)
-                                        } else {
-                                            playerOnAccentColor.copy(alpha = 0.7f)
-                                        }
-                                    )
-                                    .clickable {
-                                        if (isFoldableTwoPane) {
-                                            foldableRightPane = if (foldableRightPane == FoldableRightPane.QUEUE) {
-                                                null
-                                            } else {
-                                                FoldableRightPane.QUEUE
-                                            }
-                                        } else {
-                                            showSongInfoBottomSheet = true
-                                            onShowQueueClicked()
-                                        }
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.rounded_queue_music_24),
-                                    contentDescription = stringResource(R.string.presentation_batch_g_player_cd_queue),
-                                    tint = if (isFoldableTwoPane && foldableRightPane == FoldableRightPane.QUEUE) {
-                                        playerOnAccentColor
-                                    } else {
-                                        playerAccentColor
-                                    }
-                                )
-                            }
-                        }
+                        YeTopBarActions(
+                            actions = yeLayout.top,
+                            h = yeHandlers,
+                            accent = playerAccentColor,
+                            onAccent = playerOnAccentColor,
+                        )
                     }
                 )
             }
@@ -981,7 +1059,22 @@ fun FullPlayerContent(
                     albumCoverSection = albumCoverSection,
                     songMetadataSection = portraitSongMetadataSection,
                     playerProgressSection = playerProgressSection,
-                    controlsSection = controlsSection
+                    controlsSection = controlsSection,
+                    yeScroll = yeScroll.takeIf { yeScrollEnabled },
+                    yeInfoContent = if (yeScrollEnabled) ({
+                        MaterialTheme(colorScheme = LocalMaterialTheme.current) {
+                            androidx.compose.runtime.CompositionLocalProvider(
+                                androidx.compose.material3.LocalContentColor provides LocalMaterialTheme.current.onPrimaryContainer
+                            ) {
+                                com.lostf1sh.pixelplayeross.presentation.yetracker.YeVersionInfoContent(
+                                    song = song,
+                                    onPlaySong = { picked -> playerViewModel.playSongs(listOf(picked), picked, picked.album) },
+                                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 48.dp),
+                                )
+                            }
+                        }
+                    }) else null,
+                    onYeViewportHeight = { yeViewportPx = it }
                 )
             }
         }
@@ -1078,7 +1171,8 @@ private fun FullPlayerAlbumCoverSection(
     requestedScrollIndex: Int?,
     onSongSelected: (Song, Int) -> Unit,
     onAlbumClick: (Song) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    swipeEnabled: Boolean = true
 ) {
     val shouldDelay = loadingTweaks.delayAll || loadingTweaks.delayAlbumCarousel
     val shouldApplyPausedScale = !isPlayingProvider() && !playWhenReadyProvider()
@@ -1166,7 +1260,8 @@ private fun FullPlayerAlbumCoverSection(
                         scaleX = albumArtScale
                         scaleY = albumArtScale
                     },
-                albumArtQuality = albumArtQuality
+                albumArtQuality = albumArtQuality,
+                swipeEnabled = swipeEnabled
             )
         }
     }
@@ -1192,7 +1287,10 @@ private fun FullPlayerControlsSection(
     isFavoriteProvider: () -> Boolean,
     onShuffleToggle: () -> Unit,
     onRepeatToggle: () -> Unit,
-    onFavoriteToggle: () -> Unit
+    onFavoriteToggle: () -> Unit,
+    onInfo: (() -> Unit)? = null,
+    yeSong: Song? = null,
+    bottomRow: @Composable (Modifier) -> Unit = {}
 ) {
     val stableControlAnimationSpec = remember {
         tween<Float>(durationMillis = 240, easing = FastOutSlowInEasing)
@@ -1244,19 +1342,12 @@ private fun FullPlayerControlsSection(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            BottomToggleRow(
-                modifier = Modifier
+            bottomRow(
+                Modifier
                     .fillMaxWidth()
                     .heightIn(min = 66.dp, max = 86.dp)
                     .padding(horizontal = 26.dp, vertical = 0.dp)
-                    .padding(bottom = 6.dp),
-                isShuffleEnabled = isShuffleEnabledProvider(),
-                isShuffleTransitionInProgress = shuffleTransitionInProgress,
-                repeatMode = repeatModeProvider(),
-                isFavoriteProvider = isFavoriteProvider,
-                onShuffleToggle = onShuffleToggle,
-                onRepeatToggle = onRepeatToggle,
-                onFavoriteToggle = onFavoriteToggle
+                    .padding(bottom = 6.dp)
             )
         }
     }
@@ -1269,6 +1360,7 @@ private fun FullPlayerProgressSection(
     playbackMetadataMimeType: String?,
     playbackMetadataBitrate: Int?,
     playbackMetadataSampleRate: Int?,
+    playbackMetadataBitDepth: Int? = null,
     currentPositionProvider: () -> Long,
     totalDurationValue: Long,
     showPlayerFileInfo: Boolean,
@@ -1307,6 +1399,7 @@ private fun FullPlayerProgressSection(
         audioMimeType = audioMimeType,
         audioBitrate = audioBitrate,
         audioSampleRate = audioSampleRate,
+        audioBitDepth = if (isMetadataForCurrentSong) playbackMetadataBitDepth else null,
         showAudioFileInfo = showPlayerFileInfo,
         onSeek = onSeek,
         expansionFractionProvider = expansionFractionProvider,
@@ -1446,12 +1539,47 @@ private fun FullPlayerPortraitContent(
     albumCoverSection: @Composable (Modifier) -> Unit,
     songMetadataSection: @Composable () -> Unit,
     playerProgressSection: @Composable () -> Unit,
+    controlsSection: @Composable () -> Unit,
+    yeScroll: androidx.compose.foundation.ScrollState? = null,
+    yeInfoContent: (@Composable () -> Unit)? = null,
+    onYeViewportHeight: (Int) -> Unit = {}
+) {
+    // Ye Player: con le informazioni sotto, il player è la prima "pagina" (alta quanto lo schermo)
+    // e scorrendo verso l'alto arrivano le informazioni della versione, come su iOS.
+    if (yeScroll != null && yeInfoContent != null) {
+        BoxWithConstraints(
+            Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .onSizeChanged { onYeViewportHeight(it.height) }
+        ) {
+            val pageHeight = maxHeight
+            Column(Modifier.fillMaxSize().verticalScroll(yeScroll, enabled = false)) {
+                FullPlayerPortraitPage(
+                    Modifier.fillMaxWidth().height(pageHeight),
+                    albumCoverSection, songMetadataSection, playerProgressSection, controlsSection,
+                )
+                yeInfoContent()
+            }
+        }
+        return
+    }
+    FullPlayerPortraitPage(
+        Modifier.fillMaxSize().padding(paddingValues),
+        albumCoverSection, songMetadataSection, playerProgressSection, controlsSection,
+    )
+}
+
+@Composable
+private fun FullPlayerPortraitPage(
+    modifier: Modifier,
+    albumCoverSection: @Composable (Modifier) -> Unit,
+    songMetadataSection: @Composable () -> Unit,
+    playerProgressSection: @Composable () -> Unit,
     controlsSection: @Composable () -> Unit
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(paddingValues)
+        modifier = modifier
             .padding(
                 horizontal = 24.dp,
                 vertical = 0.dp
@@ -1756,33 +1884,7 @@ private fun SongMetadataDisplaySection(
                     modifier = Modifier
                         .size(height = 42.dp, width = 50.dp)
                         .clip(
-                            RoundedCornerShape(
-                                topStart = 50.dp,
-                                topEnd = 6.dp,
-                                bottomStart = 50.dp,
-                                bottomEnd = 6.dp
-                            )
-                        )
-                        .background(chipColor)
-                        .clickable { onClickLyrics() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.rounded_lyrics_24),
-                        contentDescription = stringResource(R.string.presentation_batch_g_player_cd_lyrics),
-                        tint = chipContentColor
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .size(height = 42.dp, width = 50.dp)
-                        .clip(
-                            RoundedCornerShape(
-                                topStart = 6.dp,
-                                topEnd = 50.dp,
-                                bottomStart = 6.dp,
-                                bottomEnd = 50.dp
-                            )
+                            RoundedCornerShape(50.dp)
                         )
                         .background(chipColor)
                         .clickable { onClickQueue() },
@@ -1795,32 +1897,29 @@ private fun SongMetadataDisplaySection(
                     )
                 }
             }
-        } else {
-            FilledIconButton(
-                modifier = Modifier
-                    .size(width = 48.dp, height = 48.dp),
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = if (isLyricsActive) chipContentColor else chipColor,
-                    contentColor = if (isLyricsActive) chipColor else chipContentColor
-                ),
-                onClick = onClickLyrics,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.rounded_lyrics_24),
-                    contentDescription = stringResource(R.string.presentation_batch_g_player_cd_lyrics)
-                )
-            }
         }
+        // Ye Player: i file del tracker non hanno testi, quindi niente pulsante lyrics.
     }
 }
 
-private fun formatAudioMetaLabel(mimeType: String?, bitrate: Int?, sampleRate: Int?): String? {
+private fun formatAudioMetaLabel(
+    mimeType: String?,
+    bitrate: Int?,
+    sampleRate: Int?,
+    bitDepth: Int? = null,
+    fields: com.lostf1sh.pixelplayeross.data.yetracker.YeQualityFields = com.lostf1sh.pixelplayeross.data.yetracker.YeQualityFields(),
+): String? {
+    // Ye Player: si possono scegliere i dati da mostrare (Impostazioni → Ye Player).
     val formatLabel = mimeTypeToFormat(mimeType)
-        .takeIf { it != "-" }
+        .takeIf { it != "-" && fields.format }
         ?.uppercase(Locale.getDefault())
+    val bitrate = bitrate.takeIf { fields.bitrate }
+    val sampleRate = sampleRate.takeIf { fields.sampleRate }
 
     val parts = buildList {
         sampleRate?.takeIf { it > 0 }?.let { add(String.format(Locale.US, "%.1f kHz", it / 1000.0)) }
+        // Bit depth: c'è solo per i file senza perdita (FLAC, WAV, ALAC); per MP3/M4A non ha senso.
+        bitDepth?.takeIf { fields.bitDepth && it > 0 }?.let { add("$it-bit") }
         bitrate?.takeIf { it > 0 }?.let { bitrateValue ->
             val kbpsLabel = "${bitrateValue / 1000} kbps"
             if (formatLabel != null) {
@@ -1842,6 +1941,7 @@ private fun PlayerProgressBarSection(
     audioMimeType: String?,
     audioBitrate: Int?,
     audioSampleRate: Int?,
+    audioBitDepth: Int? = null,
     showAudioFileInfo: Boolean,
     onSeek: (Long) -> Unit,
     expansionFractionProvider: () -> Float,
@@ -1877,12 +1977,17 @@ private fun PlayerProgressBarSection(
         kotlin.math.abs(reportedDuration - hintDuration) <= 1500L -> reportedDuration
         else -> minOf(reportedDuration, hintDuration)
     }
-    val audioMetaLabel = remember(showAudioFileInfo, audioMimeType, audioBitrate, audioSampleRate) {
+    val yeContext = androidx.compose.ui.platform.LocalContext.current
+    remember { com.lostf1sh.pixelplayeross.data.yetracker.YePlayerPrefs.load(yeContext) }
+    val yeQuality by com.lostf1sh.pixelplayeross.data.yetracker.YePlayerPrefs.quality.collectAsStateWithLifecycle()
+    val audioMetaLabel = remember(showAudioFileInfo, audioMimeType, audioBitrate, audioSampleRate, audioBitDepth, yeQuality) {
         if (showAudioFileInfo) {
             formatAudioMetaLabel(
                 mimeType = audioMimeType,
                 bitrate = audioBitrate,
-                sampleRate = audioSampleRate
+                sampleRate = audioSampleRate,
+                bitDepth = audioBitDepth,
+                fields = yeQuality
             )
         } else {
             null
@@ -1907,7 +2012,8 @@ private fun PlayerProgressBarSection(
         totalDuration = displayDurationValue,
         sampleWhilePlayingMs = if (shouldRunRealtimeUpdates && isExpanded) 180L else 500L,
         sampleWhilePausedMs = 800L,
-        isVisible = shouldSampleProgress
+        isVisible = shouldSampleProgress,
+        frameSmooth = shouldRunRealtimeUpdates && isExpanded
     )
 
     var sliderDragValue by remember { mutableStateOf<Float?>(null) }
@@ -2056,7 +2162,25 @@ private fun EfficientSlider(
         }
     }
 
+    // Ye Player: stile della barra scelto in Impostazioni (onda, onda ampia, piatta, spessa, sottile).
+    val yeStyle by com.lostf1sh.pixelplayeross.data.yetracker.YePlayerPrefs.progressStyle.collectAsStateWithLifecycle()
+    // stroke, pallino, ampiezza dell'onda (0 = piatta), lunghezza d'onda, pallino visibile
+    data class YeBar(val stroke: Dp, val thumb: Dp, val amplitude: Float, val wavelength: Dp, val showThumb: Boolean)
+    val defaultWave = androidx.compose.material3.WavyProgressIndicatorDefaults.LinearDeterminateWavelength
+    val yeBar = when (yeStyle) {
+        com.lostf1sh.pixelplayeross.data.yetracker.YeProgressStyle.WAVE -> YeBar(5.dp, 8.dp, 1f, defaultWave, true)
+        com.lostf1sh.pixelplayeross.data.yetracker.YeProgressStyle.BIG_WAVE -> YeBar(7.dp, 9.dp, 1f, defaultWave * 2.2f, true)
+        com.lostf1sh.pixelplayeross.data.yetracker.YeProgressStyle.FLAT -> YeBar(5.dp, 8.dp, 0f, defaultWave, true)
+        com.lostf1sh.pixelplayeross.data.yetracker.YeProgressStyle.THICK -> YeBar(12.dp, 0.dp, 0f, defaultWave, false)
+        com.lostf1sh.pixelplayeross.data.yetracker.YeProgressStyle.THIN -> YeBar(2.5.dp, 5.dp, 0f, defaultWave, true)
+    }
     WavySliderExpressive(
+        strokeWidth = yeBar.stroke,
+        thumbRadius = yeBar.thumb,
+        waveAmplitudeScale = yeBar.amplitude,
+        wavelength = yeBar.wavelength,
+        waveSpeed = yeBar.wavelength / 2f,
+        showThumb = yeBar.showThumb,
         value = { valueState.value },
         onValueChange = onValueChangeWithHaptics,
         onValueCommit = onValueCommit,
@@ -2440,9 +2564,10 @@ private fun AlbumPlaceholder(
             tonalElevation = 0.dp
         ) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                // Ye Player: il MiniDisc dell'icona (lo strato ha margini, quindi è più grande).
                 Icon(
-                    modifier = Modifier.size(86.dp),
-                    painter = painterResource(R.drawable.pixelplayer_base_monochrome),
+                    modifier = Modifier.size(132.dp),
+                    painter = painterResource(R.drawable.ye_launcher_monochrome),
                     contentDescription = null,
                     tint = onColor
                 )
@@ -2722,103 +2847,3 @@ private fun expressiveSkipButtonColors(colorScheme: ColorScheme): TransportButto
     )
 }
 
-@Composable
-private fun BottomToggleRow(
-    modifier: Modifier,
-    isShuffleEnabled: Boolean,
-    isShuffleTransitionInProgress: Boolean,
-    repeatMode: Int,
-    isFavoriteProvider: () -> Boolean,
-    onShuffleToggle: () -> Unit,
-    onRepeatToggle: () -> Unit,
-    onFavoriteToggle: () -> Unit
-) {
-    val isFavorite = isFavoriteProvider()
-    val rowCorners = 60.dp
-    val inactiveBg = LocalMaterialTheme.current.onSurface.copy(alpha = 0.07f)
-    val inactiveContentColor = LocalMaterialTheme.current.onSurface
-
-
-    Box(
-        modifier = modifier.background(
-            color = LocalMaterialTheme.current.surfaceContainerLowest.copy(alpha = 0.7f),
-            shape = AbsoluteSmoothCornerShape(
-                cornerRadiusBL = rowCorners,
-                smoothnessAsPercentTR = 60,
-                cornerRadiusBR = rowCorners,
-                smoothnessAsPercentBL = 60,
-                cornerRadiusTL = rowCorners,
-                smoothnessAsPercentBR = 60,
-                cornerRadiusTR = rowCorners,
-                smoothnessAsPercentTL = 60
-            )
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(6.dp)
-                .clip(
-                    AbsoluteSmoothCornerShape(
-                        cornerRadiusBL = rowCorners,
-                        smoothnessAsPercentTR = 60,
-                        cornerRadiusBR = rowCorners,
-                        smoothnessAsPercentBL = 60,
-                        cornerRadiusTL = rowCorners,
-                        smoothnessAsPercentBR = 60,
-                        cornerRadiusTR = rowCorners,
-                        smoothnessAsPercentTL = 60
-                    )
-                )
-                .background(Color.Transparent),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            val commonModifier = Modifier.weight(1f)
-
-            ToggleSegmentButton(
-                modifier = commonModifier,
-                active = isShuffleEnabled,
-                enabled = !isShuffleTransitionInProgress,
-                activeColor = LocalMaterialTheme.current.primaryFixed,
-                activeCornerRadius = rowCorners,
-                activeContentColor = LocalMaterialTheme.current.onPrimaryFixed,
-                inactiveColor = inactiveBg,
-                inactiveContentColor = inactiveContentColor,
-                onClick = onShuffleToggle,
-                iconId = R.drawable.rounded_shuffle_24,
-                contentDesc = stringResource(R.string.cd_shuffle)
-            )
-            val repeatActive = repeatMode != Player.REPEAT_MODE_OFF
-            val repeatIcon = when (repeatMode) {
-                Player.REPEAT_MODE_ONE -> R.drawable.rounded_repeat_one_24
-                Player.REPEAT_MODE_ALL -> R.drawable.rounded_repeat_24
-                else -> R.drawable.rounded_repeat_24
-            }
-            ToggleSegmentButton(
-                modifier = commonModifier,
-                active = repeatActive,
-                activeColor = LocalMaterialTheme.current.secondaryFixed,
-                activeCornerRadius = rowCorners,
-                activeContentColor = LocalMaterialTheme.current.onSecondaryFixed,
-                inactiveColor = inactiveBg,
-                inactiveContentColor = inactiveContentColor,
-                onClick = onRepeatToggle,
-                iconId = repeatIcon,
-                contentDesc = stringResource(R.string.cd_repeat)
-            )
-            ToggleSegmentButton(
-                modifier = commonModifier,
-                active = isFavorite,
-                activeColor = LocalMaterialTheme.current.tertiaryFixed,
-                activeCornerRadius = rowCorners,
-                activeContentColor = LocalMaterialTheme.current.onTertiaryFixed,
-                inactiveColor = inactiveBg,
-                inactiveContentColor = inactiveContentColor,
-                onClick = onFavoriteToggle,
-                iconId = if (isFavorite) R.drawable.round_favorite_24 else R.drawable.rounded_favorite_24,
-                contentDesc = stringResource(R.string.cd_favorite)
-            )
-        }
-    }
-}

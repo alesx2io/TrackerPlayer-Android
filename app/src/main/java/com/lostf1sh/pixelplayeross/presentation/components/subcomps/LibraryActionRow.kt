@@ -1,5 +1,6 @@
 package com.lostf1sh.pixelplayeross.presentation.components.subcomps
 
+import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -49,7 +50,6 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.FilterList
-import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Dataset
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material3.ButtonDefaults
@@ -411,7 +411,7 @@ private fun LibraryActionRowContent(
                 ) {
                      val finalIcon = when(currentStorageFilter) {
                          StorageFilter.ALL -> Icons.Rounded.Dataset
-                         StorageFilter.ONLINE -> Icons.Rounded.Cloud
+                         StorageFilter.ONLINE -> Icons.Rounded.LibraryMusic
                          StorageFilter.OFFLINE -> Icons.Rounded.PhoneAndroid
                      }
                      val tooltipText = when(currentStorageFilter) {

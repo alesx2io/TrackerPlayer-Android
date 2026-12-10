@@ -47,6 +47,7 @@ fun ParallaxAlbumPager(
     itemSpacing: Dp = 0.dp,
     itemCornerRadius: Dp = 16.dp,
     itemKey: ((page: Int) -> Any)? = null,
+    userScrollEnabled: Boolean = true,
     content: @Composable (page: Int) -> Unit,
 ) {
     val layout = parallaxPageLayout(carouselStyle, carouselWidth)
@@ -63,6 +64,7 @@ fun ParallaxAlbumPager(
         pageSize = layout.pageWidth?.let { PageSize.Fixed(it) } ?: PageSize.Fill,
         pageSpacing = itemSpacing,
         beyondViewportPageCount = 1,
+        userScrollEnabled = userScrollEnabled,
         flingBehavior = PagerDefaults.flingBehavior(
             state = state,
             pagerSnapDistance = PagerSnapDistance.atMost(1)

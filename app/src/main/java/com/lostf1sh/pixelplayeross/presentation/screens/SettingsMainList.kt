@@ -1,10 +1,11 @@
 package com.lostf1sh.pixelplayeross.presentation.screens
 
+import androidx.compose.material.icons.rounded.Download
 import androidx.annotation.StringRes
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountCircle
-import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.ColorScheme
@@ -23,11 +24,11 @@ import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
 internal enum class SettingsIconTone { PRIMARY, SECONDARY, TERTIARY }
 
 /** Icon circle background paired with the icon tint for a row of the given [tone]. */
-internal fun ColorScheme.settingsIconColors(tone: SettingsIconTone): Pair<Color, Color> = when (tone) {
-    SettingsIconTone.PRIMARY -> primaryContainer to onPrimaryContainer
-    SettingsIconTone.SECONDARY -> secondaryContainer to onSecondaryContainer
-    SettingsIconTone.TERTIARY -> tertiaryContainer to onTertiaryContainer
-}
+// Ye Player: tutte le icone con lo stesso tono, così i cerchi hanno lo stesso colore in ogni riga
+// (con toni alternati, nei temi tenui come quelli presi dalle copertine sembravano disallineati).
+@Suppress("UNUSED_PARAMETER")
+internal fun ColorScheme.settingsIconColors(tone: SettingsIconTone): Pair<Color, Color> =
+    secondaryContainer to onSecondaryContainer
 
 /**
  * Accent for thin markers such as the settings search result bars. Container colours sit too
@@ -80,6 +81,14 @@ internal sealed interface MainSettingsEntry {
         override val iconTone: SettingsIconTone,
         override val route: String
     ) : MainSettingsEntry {
+        // Ye Player: tracker, qualità nel player, spazio e cache.
+        YE_PLAYER(
+            titleRes = R.string.ye_settings_title,
+            subtitleRes = R.string.ye_settings_subtitle,
+            icon = Icons.Rounded.Album,
+            iconTone = SettingsIconTone.PRIMARY,
+            route = Screen.YeSettings.route
+        ),
         // Settings search groups the lyrics options under Playback, so the row shares its tone.
         LYRICS(
             titleRes = R.string.setcat_lyrics_title,
@@ -91,7 +100,7 @@ internal sealed interface MainSettingsEntry {
         DOWNLOADS(
             titleRes = R.string.cloud_downloads_title,
             subtitleRes = R.string.cloud_downloads_settings_subtitle,
-            icon = Icons.Rounded.CloudDownload,
+            icon = Icons.Rounded.Download,
             iconTone = SettingsIconTone.PRIMARY,
             route = Screen.CloudDownloads.route
         ),
@@ -117,16 +126,19 @@ internal sealed interface MainSettingsEntry {
  * are derived from this list, so adding a row here cannot leave the group outline out of step.
  */
 internal val mainSettingsEntries: List<MainSettingsEntry> = buildList {
-    SettingsCategory.entries
-        .filter { it != SettingsCategory.DEVICE_CAPABILITIES && it != SettingsCategory.ABOUT }
-        .forEach { category ->
-            add(MainSettingsEntry.Category(category))
-            if (category == SettingsCategory.PLAYBACK) add(MainSettingsEntry.Destination.LYRICS)
-        }
+    add(MainSettingsEntry.Destination.YE_PLAYER)
+    // I download subito sotto Ye Player: sono parte del tracker, non un'opzione avanzata.
     add(MainSettingsEntry.Destination.DOWNLOADS)
+    // Ye Player: niente libreria locale, lyrics, account Navidrome/Jellyfin, download cloud né
+    // aggiornamenti di PixelPlayer: la musica arriva tutta dal tracker.
+    SettingsCategory.entries
+        .filter {
+            it != SettingsCategory.DEVICE_CAPABILITIES &&
+                it != SettingsCategory.ABOUT &&
+                it != SettingsCategory.LIBRARY
+        }
+        .forEach { category -> add(MainSettingsEntry.Category(category)) }
     add(MainSettingsEntry.Category(SettingsCategory.DEVICE_CAPABILITIES))
-    add(MainSettingsEntry.Destination.ACCOUNTS)
-    add(MainSettingsEntry.Destination.UPDATES)
     add(MainSettingsEntry.Category(SettingsCategory.ABOUT))
 }
 

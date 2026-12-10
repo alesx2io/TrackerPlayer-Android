@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Edit
@@ -72,6 +74,8 @@ import kotlinx.coroutines.launch
 private val PredictiveBackMaxOffset = 16.dp
 
 sealed class DrawerDestination(val route: String) {
+    object Tracker : DrawerDestination("tracker")
+    object Downloads : DrawerDestination("cloud_downloads")
     object Home : DrawerDestination("home")
     object Stats : DrawerDestination("stats")
     object Equalizer : DrawerDestination("equalizer")
@@ -241,6 +245,8 @@ private fun DrawerItem(
 
 @Composable
 private fun shortcutLabel(key: String): String = when (key) {
+    SidebarShortcutKeys.TRACKER -> stringResource(R.string.tab_tracker)
+    SidebarShortcutKeys.DOWNLOADS -> stringResource(R.string.cloud_downloads_title)
     SidebarShortcutKeys.HOME -> stringResource(R.string.tab_home)
     SidebarShortcutKeys.STATS -> stringResource(R.string.presentation_batch_g_stats_title)
     SidebarShortcutKeys.EQUALIZER -> stringResource(R.string.settings_category_equalizer_title)
@@ -305,12 +311,30 @@ private fun DrawerContent(
 
         Spacer(modifier = Modifier.height(8.dp))
 
+        if (SidebarShortcutKeys.TRACKER in enabledShortcuts) {
+            DrawerItem(
+                icon = rememberVectorPainter(Icons.Rounded.Album),
+                label = shortcutLabel(SidebarShortcutKeys.TRACKER),
+                selected = selectedRoute == DrawerDestination.Tracker.route,
+                onClick = { onDestinationSelected(DrawerDestination.Tracker) }
+            )
+        }
+
         if (SidebarShortcutKeys.HOME in enabledShortcuts) {
             DrawerItem(
                 icon = rememberVectorPainter(Icons.Rounded.Home),
                 label = shortcutLabel(SidebarShortcutKeys.HOME),
                 selected = selectedRoute == DrawerDestination.Home.route,
                 onClick = { onDestinationSelected(DrawerDestination.Home) }
+            )
+        }
+
+        if (SidebarShortcutKeys.DOWNLOADS in enabledShortcuts) {
+            DrawerItem(
+                icon = rememberVectorPainter(Icons.Rounded.Download),
+                label = shortcutLabel(SidebarShortcutKeys.DOWNLOADS),
+                selected = selectedRoute == DrawerDestination.Downloads.route,
+                onClick = { onDestinationSelected(DrawerDestination.Downloads) }
             )
         }
 

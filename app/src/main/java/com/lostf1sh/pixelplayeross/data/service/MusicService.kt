@@ -410,7 +410,34 @@ class MusicService : MediaSessionService() {
         }
     }
 
+    /** Ye Player: aggiorna lo stato di Discord ("In ascolto su Ye Player") se è attivo. */
+    private fun yeUpdateDiscord(player: Player) {
+        if (!com.lostf1sh.pixelplayeross.data.yetracker.YeDiscordPresence.enabled.value) return
+        val item = player.currentMediaItem
+        if (item == null) {
+            com.lostf1sh.pixelplayeross.data.yetracker.YeDiscordPresence.update(null)
+            return
+        }
+        val meta = item.mediaMetadata
+        val art = meta.artworkUri?.toString()?.takeIf { it.startsWith("http") }
+        com.lostf1sh.pixelplayeross.data.yetracker.YeDiscordPresence.update(
+            com.lostf1sh.pixelplayeross.data.yetracker.YeDiscordPresence.Track(
+                id = item.mediaId,
+                title = meta.title?.toString().orEmpty(),
+                artist = meta.artist?.toString().orEmpty(),
+                album = meta.albumTitle?.toString().orEmpty(),
+                // Il genere elenca tutte le sezioni del brano; YeDiscordPresence mostra la prima e le controlla tutte.
+                section = (meta.genre?.toString() ?: meta.extras?.getString(com.lostf1sh.pixelplayeross.utils.MediaItemBuilder.EXTERNAL_EXTRA_GENRE)).orEmpty(),
+                coverUrl = art,
+                durationMs = player.duration.takeIf { it > 0 } ?: 0L,
+                positionMs = player.currentPosition.coerceAtLeast(0L),
+                playing = player.isPlaying,
+            )
+        )
+    }
+
     override fun onCreate() {
+        com.lostf1sh.pixelplayeross.data.yetracker.YeDiscordPresence.init(this)
         val existingHandler = Thread.currentThread().uncaughtExceptionHandler
         previousMainThreadExceptionHandler = existingHandler
         Thread.currentThread().setUncaughtExceptionHandler { thread, throwable ->
@@ -742,7 +769,7 @@ class MusicService : MediaSessionService() {
             .build()
 
         val localOnlyProvider = LocalOnlyMediaNotificationProvider(this).also {
-            it.setSmallIcon(R.drawable.monochrome_player)
+            it.setSmallIcon(R.drawable.ye_launcher_monochrome)
         }
         setMediaNotificationProvider(localOnlyProvider)
         if (temporaryForegroundStartedInOnCreate) {
@@ -786,7 +813,7 @@ class MusicService : MediaSessionService() {
             this,
             PixelPlayerApplication.NOTIFICATION_CHANNEL_ID
         )
-            .setSmallIcon(R.drawable.monochrome_player)
+            .setSmallIcon(R.drawable.ye_launcher_monochrome)
             .setContentTitle(getString(R.string.app_name))
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setContentIntent(getOpenAppPendingIntent())
@@ -978,6 +1005,7 @@ class MusicService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        com.lostf1sh.pixelplayeross.data.yetracker.YeDiscordPresence.update(null)
         PlaybackActivityTracker.setPlaybackActive(false)
         com.lostf1sh.pixelplayeross.data.provider.SharedArtworkContentProvider.clearPublishedSessionArtwork()
         listeningStatsTracker.finalizeCurrentSession(forceSynchronousPersistence = true)
@@ -1080,6 +1108,7 @@ class MusicService : MediaSessionService() {
             Timber.tag(TAG).d("onIsPlayingChanged: $isPlaying. Duration: ${player.duration}, Seekable: ${player.isCurrentMediaItemSeekable}")
             PlaybackActivityTracker.setPlaybackActive(isPlaying)
             syncLocalListeningStatsFromPlayer(player)
+            yeUpdateDiscord(player)
 
             if (isPlaying) {
                 reportNavidromePlayback("playing")
@@ -1166,6 +1195,8 @@ class MusicService : MediaSessionService() {
             reason: Int
         ) {
             if (reason == Player.DISCONTINUITY_REASON_SEEK) {
+                // Ye Player: dopo un salto si riallinea la barra del tempo su Discord.
+                yeUpdateDiscord(mediaSession?.player ?: engine.masterPlayer)
                 val state = if (engine.masterPlayer.isPlaying) "playing" else "paused"
                 reportNavidromePlayback(state)
             }
@@ -1207,6 +1238,7 @@ class MusicService : MediaSessionService() {
             }
             mediaItem?.let(::grantArtworkUriPermissionsToConnectedControllers)
             syncLocalListeningStatsFromPlayer(mediaSession?.player ?: engine.masterPlayer, forceNewSession = true)
+            yeUpdateDiscord(mediaSession?.player ?: engine.masterPlayer)
             if (isNavidromeMediaItem(mediaItem)) {
                 reportNavidromePlayback("starting")
                 if (engine.masterPlayer.isPlaying) {

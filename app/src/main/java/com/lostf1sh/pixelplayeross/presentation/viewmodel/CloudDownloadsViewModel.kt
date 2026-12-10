@@ -60,9 +60,15 @@ internal fun List<OfflineDownload>.toCloudDownloadsUiState(): CloudDownloadsUiSt
 class CloudDownloadsViewModel @Inject constructor(
     private val repository: CloudOfflineRepository,
     private val musicRepository: MusicRepository,
-    private val exports: CloudDownloadExports
+    private val exports: CloudDownloadExports,
+    private val yeSettings: com.lostf1sh.pixelplayeross.data.yetracker.YeDownloadSettings,
 ) : ViewModel() {
     val exportFolder = exports.folder
+    val wifiOnly = yeSettings.wifiOnly
+    val subfolders = yeSettings.subfolders
+
+    fun setWifiOnly(value: Boolean) = yeSettings.setWifiOnly(value)
+    fun setSubfolders(value: Boolean) = yeSettings.setSubfolders(value)
     private val _feedback = MutableSharedFlow<CloudDownloadFeedback>()
     val feedback = _feedback.asSharedFlow()
     private val _queueingAll = MutableStateFlow(false)
@@ -78,6 +84,25 @@ class CloudDownloadsViewModel @Inject constructor(
 
     fun remove(download: OfflineDownload) {
         viewModelScope.launch { repository.remove(download.sourceUri) }
+    }
+
+    /** Elimina più download insieme (selezione o "Elimina tutti"): file e voce dell'elenco. */
+    fun removeMany(downloads: Collection<OfflineDownload>) {
+        if (downloads.isEmpty()) return
+        val uris = downloads.map { it.sourceUri }
+        viewModelScope.launch {
+            uris.forEach { uri -> runCatching { repository.remove(uri) } }
+            _feedback.emit(CloudDownloadFeedback(R.string.ye_downloads_removed, uris.size))
+        }
+    }
+
+    /** I brani della libreria corrispondenti ai download (per aggiungerli a una playlist). */
+    suspend fun songsFor(downloads: Collection<OfflineDownload>): List<Song> {
+        val uris = downloads.mapTo(HashSet()) { it.sourceUri }
+        if (uris.isEmpty()) return emptyList()
+        val byUri = musicRepository.getAllSongsOnce().filter { it.contentUriString in uris }.associateBy { it.contentUriString }
+        // Nello stesso ordine dell'elenco dei download.
+        return downloads.mapNotNull { byUri[it.sourceUri] }
     }
 
     fun retry(download: OfflineDownload) {

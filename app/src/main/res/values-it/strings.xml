@@ -89,7 +89,7 @@
     <string name="invalid_album_id">ID album non valido</string>
     <string name="invalid_artist_id">ID artista non valido</string>
     <string name="library_background_sync_cache">Pulizia cache copertine…</string>
-    <string name="library_background_sync_cloud">Sincronizzazione sorgenti cloud…</string>
+    <string name="library_background_sync_cloud">Sincronizzazione di Ye Tracker…</string>
     <string name="library_background_sync_lyrics">Scansione testi…</string>
     <string name="loading_lyrics">Caricamento testi…</string>
     <string name="local_lrc_already_available">Testi locali (.lrc) già trovati. Recupero online saltato.</string>
@@ -229,8 +229,8 @@
     <string name="widget_bar_4x1_desc">Barra di riproduzione compatta</string>
     <string name="widget_control_4x2_desc">Controlli completi con modalità casuale e ripetizione</string>
     <string name="widget_grid_2x2_desc">Lettore quadrato minimalista</string>
-    <string name="app_name_change_message">Questa app ora si chiama PixelPlayerOSS. Continua ad ascoltare!</string>
-    <string name="all_files_access_description">Per modificare i metadati dei brani (file .mp3), PixelPlayerOSS ha bisogno di un accesso speciale a tutti i file. Questo ci permette di modificare direttamente i tag delle tracce. Concedi questo permesso nella schermata successiva per abilitare la modifica dei metadati.</string>
+    <string name="app_name_change_message">Questa app ora si chiama Ye Player. Continua ad ascoltare!</string>
+    <string name="all_files_access_description">Per modificare i metadati dei brani (file .mp3), Ye Player ha bisogno di un accesso speciale a tutti i file. Questo ci permette di modificare direttamente i tag delle tracce. Concedi questo permesso nella schermata successiva per abilitare la modifica dei metadati.</string>
     <string name="cloud_download_action">Scarica</string>
     <string name="cloud_download_queued">In coda</string>
     <string name="cloud_downloading">Scaricamento…</string>
@@ -240,7 +240,7 @@
     <string name="cloud_album_download">Scarica album</string>
     <string name="cloud_album_remove_downloads">Rimuovi download</string>
     <string name="cloud_downloads_title">Download</string>
-    <string name="cloud_downloads_settings_subtitle">Gestisci le tracce cloud offline e lo spazio di archiviazione</string>
+    <string name="cloud_downloads_settings_subtitle">Brani salvati per l\'ascolto offline e spazio occupato</string>
     <string name="cloud_downloads_storage_used">Spazio offline utilizzato</string>
     <string name="cloud_downloads_storage_summary">%1$d completati · %2$d in totale</string>
     <string name="cloud_downloads_active_section">In coda e in scaricamento</string>
@@ -251,9 +251,9 @@
     <string name="cloud_downloads_downloaded_size">Scaricata · %1$s</string>
     <string name="cloud_downloads_failed_fallback">Download non riuscito</string>
     <string name="cloud_downloads_empty_title">Nessun download offline</string>
-    <string name="cloud_downloads_empty_subtitle">Le tracce cloud che scarichi appariranno qui.</string>
-    <string name="cloud_download_selected">Scarica le tracce cloud selezionate</string>
-    <string name="cloud_download_selected_count">Scarica %1$d tracce cloud</string>
+    <string name="cloud_downloads_empty_subtitle">I brani del tracker che scarichi compaiono qui.</string>
+    <string name="cloud_download_selected">Scarica i brani selezionati</string>
+    <string name="cloud_download_selected_count">Scarica %1$d brani</string>
     <string name="musicbrainz_lookup">Cerca su MusicBrainz</string>
     <string name="musicbrainz_searching">Ricerca di registrazioni corrispondenti…</string>
     <string name="musicbrainz_lookup_failed">Ricerca su MusicBrainz non riuscita</string>

@@ -776,6 +776,15 @@ fun SettingsCategoryScreen(
                                     leadingIcon = { Icon(Icons.Outlined.PlayCircle, null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_appearance_global_now_playing_theme", highlightKey)
                                 )
+                                SettingsItem(
+                                    // Ye Player: unica voce per i colori (prima c'era anche "Stile palette
+                                    // copertina", che apriva la stessa pagina).
+                                    title = stringResource(R.string.ye_settings_color),
+                                    subtitle = stringResource(R.string.ye_color_link_desc_style, uiState.albumArtPaletteStyle.label),
+                                    leadingIcon = { Icon(Icons.Outlined.Style, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    trailingIcon = { Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                                    onClick = { navController.navigateSafely(Screen.PaletteStyle.createRoute()) }
+                                )
                                 SwitchSettingItem(
                                     title = stringResource(R.string.setcat_smooth_corners_title),
                                     subtitle = stringResource(R.string.setcat_smooth_corners_subtitle),
@@ -815,13 +824,8 @@ fun SettingsCategoryScreen(
                                     leadingIcon = { Icon(painterResource(R.drawable.rounded_attach_file_24), null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_appearance_show_player_file_info", highlightKey)
                                 )
-                                SettingsItem(
-                                    title = stringResource(R.string.setcat_album_art_palette_title),
-                                    subtitle = stringResource(R.string.setcat_album_art_palette_subtitle, uiState.albumArtPaletteStyle.label),
-                                    leadingIcon = { Icon(Icons.Outlined.Style, null, tint = MaterialTheme.colorScheme.secondary) },
-                                    trailingIcon = { Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-                                    onClick = { navController.navigateSafely(Screen.PaletteStyle.createRoute()) }
-                                )
+                                YeQualityFieldItems(enabled = uiState.showPlayerFileInfo)
+                                YePlayerButtonItems()
                                 ThemeSelectorItem(
                                     label = stringResource(R.string.setcat_carousel_style_label),
                                     description = stringResource(R.string.setcat_carousel_style_desc),
@@ -892,6 +896,7 @@ fun SettingsCategoryScreen(
                                     trailingIcon = { Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                                     onClick = { navController.navigateSafely(Screen.NavBarCrRad.createRoute()) }
                                 )
+                                YeNavTabItems()
                             }
 
                             SettingsSubsection(title = stringResource(R.string.setcat_lyrics_screen)) {
@@ -930,6 +935,7 @@ fun SettingsCategoryScreen(
                                     label = stringResource(R.string.setcat_default_tab_label),
                                     description = stringResource(R.string.setcat_default_tab_desc),
                                     options = mapOf(
+                                        LaunchTab.TRACKER to stringResource(R.string.tab_tracker),
                                         LaunchTab.HOME to stringResource(R.string.tab_home),
                                         LaunchTab.SEARCH to stringResource(R.string.search),
                                         LaunchTab.LIBRARY to stringResource(R.string.tab_library),
@@ -1398,14 +1404,7 @@ fun SettingsCategoryScreen(
                                     modifier = Modifier.settingHighlight("item_about_app", highlightKey),
                                     onClick = { navController.navigateSafely("about") }
                                 )
-                                SettingsItem(
-                                    title = stringResource(R.string.updates_check_row_title),
-                                    subtitle = stringResource(R.string.updates_settings_subtitle),
-                                    leadingIcon = { Icon(Icons.Rounded.SystemUpdate, null, tint = MaterialTheme.colorScheme.secondary) },
-                                    trailingIcon = { Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-                                    modifier = Modifier.settingHighlight("item_updates", highlightKey),
-                                    onClick = { navController.navigateSafely(Screen.Updates.route) }
-                                )
+                                // Ye Player: niente "Aggiornamenti" (controllava le versioni di PixelPlayer).
                             }
                         }
                         SettingsCategory.EQUALIZER -> {

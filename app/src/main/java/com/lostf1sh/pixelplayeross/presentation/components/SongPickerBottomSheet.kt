@@ -1,5 +1,6 @@
 package com.lostf1sh.pixelplayeross.presentation.components
 
+import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,7 +32,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.AudioFile
-import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
@@ -208,7 +208,7 @@ fun SongPickerContent(
                                         )
                                     } else {
                                         Icon(
-                                            imageVector = Icons.Rounded.Cloud,
+                                            imageVector = Icons.Rounded.LibraryMusic,
                                             contentDescription = null,
                                             modifier = Modifier.size(18.dp)
                                         )
@@ -293,6 +293,10 @@ fun SongPickerSelectionPane(
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var favoritesOnly by remember { mutableStateOf(false) }
+    // Ye Player: filtri per scaricati, sezione, tipo e qualità (come in Cerca).
+    var yeFilter by remember { mutableStateOf(com.lostf1sh.pixelplayeross.data.yetracker.YeSongFilter()) }
+    val yeFilterData = com.lostf1sh.pixelplayeross.presentation.yetracker.rememberYeSongFilterData()
+    val allSongs by playerViewModel.allSongsFlow.collectAsStateWithLifecycle()
     val storageFilter by playerViewModel.playlistPickerStorageFilter.collectAsStateWithLifecycle()
     
     val pagedSongs = playerViewModel.playlistPickerSongs.collectAsLazyPagingItems()
@@ -304,19 +308,7 @@ fun SongPickerSelectionPane(
     }
     val searchResults by remember(searchQuery, playerViewModel, storageFilter) {
         playerViewModel.searchSongs(searchQuery)
-            .map { songs ->
-                when (storageFilter) {
-                    StorageFilter.OFFLINE -> songs.filter { s ->
-                        s.navidromeId == null && s.jellyfinId == null
-                    }
-
-                    StorageFilter.ONLINE -> songs.filter { s ->
-                        s.navidromeId != null || s.jellyfinId != null
-                    }
-
-                    else -> songs
-                }
-            }
+            .map { songs -> songs.filter { yePickerStorageMatches(it, storageFilter) } }
             .map<List<Song>, List<Song>?> { it }
     }.collectAsStateWithLifecycle(initialValue = searchResultsInitialValue)
 
@@ -389,11 +381,20 @@ fun SongPickerSelectionPane(
             )
         }
 
+        com.lostf1sh.pixelplayeross.presentation.yetracker.YeSongFilterChips(
+            filter = yeFilter,
+            onFilterChange = { yeFilter = it },
+            data = yeFilterData,
+            horizontalPadding = 20.dp,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
+
         when {
             searchQuery.isNotBlank() -> {
-                val displayed = remember(searchResults, favoritesOnly, favoriteIds) {
+                val displayed = remember(searchResults, favoritesOnly, favoriteIds, yeFilter, yeFilterData) {
                     val results = searchResults ?: emptyList()
-                    (if (favoritesOnly) results.filter { it.id in favoriteIds } else results).toImmutableList()
+                    val favorites = if (favoritesOnly) results.filter { it.id in favoriteIds } else results
+                    yeFilterData.apply(yeFilter, favorites).toImmutableList()
                 }
                 SongPickerList(
                     filteredSongs = displayed,
@@ -401,6 +402,27 @@ fun SongPickerSelectionPane(
                     selectedSongIds = selectedSongIds,
                     albumShape = albumShape,
                     searchQuery = searchQuery,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = contentPadding
+                )
+            }
+            yeFilter.isActive -> {
+                // Con un filtro del tracker attivo l'elenco si calcola dalla libreria intera (le pagine
+                // del database non conoscono sezioni, tipo e scaricati).
+                val displayed = remember(allSongs, favoritesOnly, favoriteIds, yeFilter, yeFilterData, storageFilter) {
+                    allSongs.asSequence()
+                        .filter { yePickerStorageMatches(it, storageFilter) }
+                        .filter { !favoritesOnly || it.id in favoriteIds }
+                        .filter { yeFilterData.matches(yeFilter, it) }
+                        .toList()
+                        .toImmutableList()
+                }
+                SongPickerList(
+                    filteredSongs = displayed,
+                    isLoading = false,
+                    selectedSongIds = selectedSongIds,
+                    albumShape = albumShape,
+                    searchQuery = "",
                     modifier = Modifier.weight(1f),
                     contentPadding = contentPadding
                 )
@@ -881,5 +903,19 @@ fun SongPickerList(
                     )
             )
         }
+    }
+}
+
+/**
+ * Filtro "Dispositivo / Tracker" del selettore: i brani del tracker non hanno id Navidrome o
+ * Jellyfin, quindi il vecchio controllo li contava come file del telefono.
+ */
+private fun yePickerStorageMatches(song: Song, filter: StorageFilter): Boolean {
+    val remote = song.navidromeId != null || song.jellyfinId != null ||
+        com.lostf1sh.pixelplayeross.data.yetracker.YeTrackerRepository.isTrackerSong(song)
+    return when (filter) {
+        StorageFilter.OFFLINE -> !remote
+        StorageFilter.ONLINE -> remote
+        else -> true
     }
 }

@@ -1,5 +1,6 @@
 package com.lostf1sh.pixelplayeross.presentation.screens
 
+import androidx.compose.material.icons.rounded.Download
 import com.lostf1sh.pixelplayeross.presentation.components.SwipeToQueueBox
 import com.lostf1sh.pixelplayeross.presentation.components.rememberSwipeToQueue
 import android.widget.Toast
@@ -41,6 +42,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Sort
@@ -52,7 +55,6 @@ import androidx.compose.material.icons.filled.MusicOff
 import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
@@ -321,6 +323,12 @@ fun PlaylistDetailScreen(
     }
 
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState())
+    // Ye Player: ricerca dei brani nella playlist.
+    val yeSearchEnabled = com.lostf1sh.pixelplayeross.presentation.yetracker.rememberYeSearchEnabled(
+        com.lostf1sh.pixelplayeross.presentation.yetracker.YeSearchPlace.PLAYLIST
+    )
+    var yeSearching by rememberSaveable { mutableStateOf(false) }
+    var yeQuery by rememberSaveable { mutableStateOf("") }
     // The cover would leave no room for the songs on short (landscape phone) windows.
     val hasRoomForCover = LocalWindowInfo.current.containerDpSize.height >= 560.dp
     // The same first songs the library thumbnail uses, so the collage matches it.
@@ -407,6 +415,14 @@ fun PlaylistDetailScreen(
                     }
                 },
                 actions = {
+                    if (yeSearchEnabled) {
+                        IconButton(
+                            enabled = !isSelectionMode,
+                            onClick = { yeSearching = !yeSearching; if (!yeSearching) yeQuery = "" }
+                        ) {
+                            Icon(Icons.Rounded.Search, stringResource(R.string.ye_search_songs))
+                        }
+                    }
                     IconButton(
                         enabled = !isSelectionMode,
                         onClick = {
@@ -768,6 +784,12 @@ fun PlaylistDetailScreen(
                     }
                 }
 
+                com.lostf1sh.pixelplayeross.presentation.yetracker.YeFolderSearchField(
+                    visible = yeSearching && yeSearchEnabled,
+                    query = yeQuery,
+                    onQueryChange = { yeQuery = it },
+                    onClose = { yeSearching = false; yeQuery = "" },
+                )
                 if (localReorderableSongs.isEmpty()) {
                     Box(Modifier
                         .fillMaxSize()
@@ -819,7 +841,11 @@ fun PlaylistDetailScreen(
                             }
                         ) {
                             items(
-                                localReorderableEntries,
+                                if (yeSearching && yeQuery.isNotBlank()) localReorderableEntries.filter { entry ->
+                                    com.lostf1sh.pixelplayeross.presentation.yetracker.yeMatches(
+                                        yeQuery, entry.value.title, entry.value.displayArtist, entry.value.album
+                                    )
+                                } else localReorderableEntries,
                                 key = { it.index },
                                 contentType = { "playlist_song" }) { entry ->
                                 val song = entry.value
@@ -1039,7 +1065,7 @@ fun PlaylistDetailScreen(
                     )
                     if (cloudSongsInPlaylist.isNotEmpty()) {
                         PlaylistActionItem(
-                            icon = rememberVectorPainter(Icons.Rounded.CloudDownload),
+                            icon = rememberVectorPainter(Icons.Rounded.Download),
                             label = downloadPlaylistLabel,
                             shape = getSegmentedItemShape(3, optionCount),
                             onClick = {

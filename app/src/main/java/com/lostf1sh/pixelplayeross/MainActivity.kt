@@ -1,5 +1,6 @@
 package com.lostf1sh.pixelplayeross
 
+import kotlinx.collections.immutable.toImmutableList
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafely
 
 import android.Manifest
@@ -144,7 +145,7 @@ import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
 import com.lostf1sh.pixelplayeross.presentation.screens.SetupScreen
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.MainViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
-import com.lostf1sh.pixelplayeross.presentation.splash.PixelPlayerSplash
+import com.lostf1sh.pixelplayeross.presentation.splash.YePlayerSplash
 import com.lostf1sh.pixelplayeross.ui.theme.PixelPlayerTheme
 import com.lostf1sh.pixelplayeross.ui.theme.resolveAppWideNowPlayingColorSchemePair
 import com.lostf1sh.pixelplayeross.ui.theme.LocalShowScrollbar
@@ -183,10 +184,22 @@ data class BottomNavItem(
 
 /** Top-level destinations shared by the bottom navigation bar and the navigation rail. */
 internal val MainNavItems: ImmutableList<BottomNavItem> = persistentListOf(
+    BottomNavItem(R.string.tab_tracker, R.drawable.rounded_album_24, R.drawable.rounded_album_24, Screen.Tracker),
     BottomNavItem(R.string.tab_home, R.drawable.rounded_home_24, R.drawable.home_24_rounded_filled, Screen.Home),
     BottomNavItem(R.string.search, R.drawable.rounded_search_24, R.drawable.rounded_search_24, Screen.Search),
     BottomNavItem(R.string.tab_library, R.drawable.rounded_library_music_24, R.drawable.round_library_music_24, Screen.Library)
 )
+
+/** Ye Player: le schede della barra senza quelle nascoste nelle Impostazioni (il Tracker resta). */
+@androidx.compose.runtime.Composable
+internal fun rememberYeNavItems(): ImmutableList<BottomNavItem> {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.remember { com.lostf1sh.pixelplayeross.data.yetracker.YeAppearancePrefs.load(context) }
+    val hidden by com.lostf1sh.pixelplayeross.data.yetracker.YeAppearancePrefs.hiddenTabs.collectAsStateWithLifecycle()
+    return androidx.compose.runtime.remember(hidden) {
+        MainNavItems.filter { it.screen == Screen.Tracker || it.screen.route !in hidden }.toImmutableList()
+    }
+}
 
 private data class DismissUndoBarSlice(
     val isVisible: Boolean = false,
@@ -242,6 +255,7 @@ class MainActivity : ComponentActivity() {
             window.isNavigationBarContrastEnforced = false
         }
         super.onCreate(savedInstanceState)
+        com.lostf1sh.pixelplayeross.utils.YeFrameRate.apply(this)
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -371,7 +385,10 @@ class MainActivity : ComponentActivity() {
                 when {
                     isBenchmarkMode -> false
                     isSetupComplete == null -> null
-                    else -> !isSetupComplete!! || !permissionsValid
+                    // Ye Player: la musica arriva dal tracker, quindi niente configurazione iniziale
+                    // né permesso per i file locali. Finché il setup non è fatto, SyncManager non
+                    // scansiona la memoria del telefono.
+                    else -> false.also { permissionsValid }
                 }
             }
 
@@ -451,7 +468,7 @@ class MainActivity : ComponentActivity() {
                     }
 
                     if (showAnimatedSplash) {
-                        PixelPlayerSplash(
+                        YePlayerSplash(
                             systemSplashGone = systemSplashGone.value,
                             onFinished = { showAnimatedSplash = false }
                         )
@@ -866,6 +883,10 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                     when (destination) {
+                        DrawerDestination.Tracker -> navController.navigateSafely(Screen.Tracker.route) {
+                            popUpTo(Screen.Tracker.route) { inclusive = true }
+                        }
+                        DrawerDestination.Downloads -> navController.navigateSafely(Screen.CloudDownloads.route)
                         DrawerDestination.Home -> navController.navigateSafely(Screen.Home.route) {
                             popUpTo(Screen.Home.route) { inclusive = true }
                         }
@@ -944,7 +965,7 @@ class MainActivity : ComponentActivity() {
                             }
                             PlayerNavigationRail(
                                 navController = navController,
-                                navItems = MainNavItems,
+                                navItems = rememberYeNavItems(),
                                 currentRoute = currentRoute,
                                 onSearchIconDoubleTap = onSearchIconDoubleTap
                             )
@@ -1199,7 +1220,7 @@ class MainActivity : ComponentActivity() {
                             ) {
                                 PlayerInternalNavigationBar(
                                     navController = navController,
-                                    navItems = MainNavItems,
+                                    navItems = rememberYeNavItems(),
                                     currentRoute = currentRoute,
                                     navBarStyle = navBarStyle,
                                     compactMode = navBarCompactMode,

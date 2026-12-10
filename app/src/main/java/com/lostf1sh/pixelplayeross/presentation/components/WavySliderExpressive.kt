@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -40,6 +41,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -102,6 +107,10 @@ fun WavySliderExpressive(
     waveSpeed: Dp = WavyProgressIndicatorDefaults.LinearDeterminateWavelength / 2f,
 
     waveAmplitudeWhenPlaying: Dp = 4.dp,
+    // Ye Player: stili della barra. 0 = sempre piatta, 1 = onda normale; senza pallino la barra
+    // è un'unica linea piena (il pallino compare solo mentre si trascina).
+    waveAmplitudeScale: Float = 1f,
+    showThumb: Boolean = true,
     thumbLineHeightWhenInteracting: Dp = 24.dp,
     semanticsLabel: String? = null,
     semanticsProgressStep: Float = 0.01f
@@ -112,6 +121,7 @@ fun WavySliderExpressive(
     val trackEdgePaddingPx = with(density) { trackEdgePadding.coerceAtLeast(0.dp).toPx() }
     val thumbLineHeightPx = with(density) { thumbLineHeightWhenInteracting.toPx() }
 
+    val yeTrackWidthPx = remember { mutableFloatStateOf(0f) }
     val stroke = remember(strokeWidthPx) {
         Stroke(width = strokeWidthPx, cap = StrokeCap.Round)
     }
@@ -156,7 +166,7 @@ fun WavySliderExpressive(
     // one of those animations is running, so it must get this target rather than the animated value
     // below: fed the in-between values, it settled on a small non-zero amplitude after a pause, and
     // its wave offset animation then redrew the paused player every frame.
-    val waveAmplitudeTarget = if (enabled && isPlaying && !isInteracting) 1f else 0f
+    val waveAmplitudeTarget = if (enabled && isPlaying && !isInteracting) waveAmplitudeScale.coerceIn(0f, 1f) else 0f
 
     // While waveSpeed is above zero the indicator runs its wave offset animation every frame, even
     // after the wave has gone flat, which kept a paused player waking the main thread at the display
@@ -194,7 +204,7 @@ fun WavySliderExpressive(
     val dynamicGapSize = remember {
         derivedStateOf {
             val fraction = thumbInteractionFraction
-            val idleGap = 6.dp
+            val idleGap = if (showThumb) 6.dp else 0.dp
             val draggingGap = currentHalfWidth.value + 1.2.dp
             idleGap + (draggingGap - idleGap) * fraction
         }
@@ -229,7 +239,9 @@ fun WavySliderExpressive(
             }
             lastProgressUpdateNanos = nowNanos
 
-            if (abs(start - target) <= 0.0001f) {
+            // Valori che arrivano già a ogni fotogramma (posizione interpolata): si disegnano subito,
+            // senza un'altra animazione sopra che aggiungerebbe solo ritardo.
+            if (abs(start - target) <= 0.0001f || intervalMs < 40L) {
                 renderedNormalizedProgress.floatValue = target
                 return@collect
             }
@@ -284,17 +296,27 @@ fun WavySliderExpressive(
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             if (isVisible) {
                 LinearWavyProgressIndicator(
-                    progress = { renderedNormalizedProgress.floatValue },
+                    // Ye Player: con i bordi tondi l'indicatore M3 disegna la parte ascoltata solo da metà
+                    // spessore in su e subito larga quanto lo spessore intero (scatto visibile nei primi
+                    // secondi). Finché è più corta dello spessore la nasconde, e la disegna il Canvas sotto.
+                    progress = {
+                        val p = renderedNormalizedProgress.floatValue
+                        if (p * yeTrackWidthPx.floatValue < strokeWidthPx) 0f else p
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
+                        // Una barra spessa deve starci tutta (l'altezza standard è pensata per 4-5 dp).
+                        .heightIn(min = strokeWidth + 2.dp)
                         .padding(horizontal = trackEdgePadding.coerceAtLeast(0.dp))
+                        .onSizeChanged { yeTrackWidthPx.floatValue = it.width.toFloat() }
                         .clearAndSetSemantics { },
                     color = activeTrackColor,
                     trackColor = inactiveTrackColor,
                     stroke = stroke,
                     trackStroke = stroke,
                     gapSize = 2f * dynamicGapSize.value * (1.0f + 0.1573f * animatedAmplitude * animatedAmplitude),
-                    stopSize = 3.dp,
+                    // Ye Player: niente pallino alla fine della barra.
+                    stopSize = 0.dp,
                     amplitude = { progress -> if (progress > 0f) waveAmplitudeTarget else 0f },
                     wavelength = wavelength,
                     waveSpeed = indicatorWaveSpeed
@@ -316,6 +338,31 @@ fun WavySliderExpressive(
                     return start + (stop - start) * fraction
                 }
 
+                // Ye Player: il primo tratto (più corto dello spessore) lo disegniamo noi: la punta tonda
+                // della barra che entra da sinistra dentro il binario e avanza a ogni fotogramma.
+                val playedPx = trackWidth * renderedProgress
+                if (renderedProgress > 0f && playedPx < strokeWidthPx) {
+                    val top = thumbY - strokeWidthPx / 2f
+                    val radius = CornerRadius(strokeWidthPx / 2f)
+                    val track = Path().apply {
+                        addRoundRect(RoundRect(trackStart, top, trackEnd, top + strokeWidthPx, radius))
+                    }
+                    // M3 disegna la parte ascoltata mezzo spessore più avanti (il bordo tondo sporge):
+                    // a fine tratto (playedPx = spessore) la sua punta è a 1,5 spessori. La nostra punta ci
+                    // arriva in modo continuo, così quando riprende M3 la forma è identica.
+                    val rightEdge = trackStart + playedPx * 1.5f
+                    val left = minOf(trackStart, rightEdge - strokeWidthPx)
+                    clipPath(track) {
+                        drawRoundRect(
+                            color = activeTrackColor,
+                            topLeft = Offset(left, top),
+                            size = Size(rightEdge - left, strokeWidthPx),
+                            cornerRadius = radius
+                        )
+                    }
+                }
+
+                if (!showThumb && thumbInteractionFraction == 0f) return@Canvas
                 val currentWidth = lerp(thumbRadiusPx * 2f, strokeWidthPx * 1.2f, thumbInteractionFraction)
                 val currentHeight = lerp(thumbRadiusPx * 2f, thumbLineHeightPx, thumbInteractionFraction)
                 val rawThumbX = trackStart + (trackWidth * renderedProgress)

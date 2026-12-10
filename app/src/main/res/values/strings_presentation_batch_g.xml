@@ -101,7 +101,7 @@
     <string name="device_capabilities_storage_device_used">Device used</string>
     <string name="device_capabilities_storage_percent">%1$d%%</string>
     <string name="device_capabilities_storage_less_than_one_percent">&lt;1%</string>
-    <string name="device_capabilities_storage_cloud_count">%1$d cloud songs</string>
+    <string name="device_capabilities_storage_cloud_count">%1$d tracker songs</string>
     <string name="device_capabilities_storage_unavailable_count">%1$d files not readable</string>
     <string name="device_capabilities_playback_path_title">Playback Path</string>
     <string name="device_capabilities_buffer_frames">%1$d frames per buffer</string>
@@ -145,7 +145,7 @@
     <string name="device_capabilities_report_copy">Copy</string>
     <string name="device_capabilities_report_share">Share</string>
     <string name="device_capabilities_report_copied">Report copied to clipboard</string>
-    <string name="device_capabilities_report_share_title">PixelPlayer performance report</string>
+    <string name="device_capabilities_report_share_title">Ye Player performance report</string>
     <string name="device_capabilities_advanced_diagnostics_title">Advanced performance diagnostics</string>
     <string name="device_capabilities_advanced_diagnostics_description">Off by default. Records a short lag timeline for beta troubleshooting.</string>
     <string name="device_capabilities_advanced_diagnostics_expires">Active until %1$s</string>
@@ -164,7 +164,7 @@
     <string name="presentation_batch_g_artist_group_by_album_artist">Group by Album Artist</string>
     <string name="presentation_batch_g_artist_group_by_album_artist_sub">Group the Artists tab and albums by album artist, so featured and compilation artists don\'t clutter the list</string>
     <string name="presentation_batch_g_artist_info_title">About Multi-Artist Parsing</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayerOSS splits artist tags using character delimiters (/, ;, &amp;) and word delimiters (feat., ft., vs., x). Word delimiters are matched case-insensitively.
+    <string name="presentation_batch_g_artist_info_body">Ye Player splits artist tags using character delimiters (/, ;, &amp;) and word delimiters (feat., ft., vs., x). Word delimiters are matched case-insensitively.
 
 "Extract Artists from Title" detects patterns like (feat. Artist) in song titles.
 
@@ -191,8 +191,8 @@ Backslash (\) can be used to escape character delimiters.</string>
     <string name="presentation_batch_g_lyrics_mode_synced">Synced</string>
     <string name="presentation_batch_g_lyrics_mode_static">Static</string>
     <string name="presentation_batch_g_lyrics_cd_options">Lyrics options</string>
-    <string name="presentation_batch_g_streaming_title">Cloud Streaming</string>
-    <string name="presentation_batch_g_streaming_subtitle">Stream music from your cloud accounts</string>
+    <string name="presentation_batch_g_streaming_title">Music servers</string>
+    <string name="presentation_batch_g_streaming_subtitle">Stream from your Navidrome or Jellyfin servers</string>
     <string name="presentation_batch_g_sort_source">Source</string>
     <string name="presentation_batch_g_sort_order">Order</string>
     <string name="presentation_batch_g_sort_descending">Descending</string>
@@ -257,7 +257,7 @@ Backslash (\) can be used to escape character delimiters.</string>
     <string name="presentation_batch_g_presets_cd_pin">Pin</string>
     <string name="presentation_batch_g_presets_cd_rename">Rename</string>
     <string name="presentation_batch_g_presets_cd_delete">Delete</string>
-    <string name="presentation_batch_g_beta_sheet_welcome_title">Welcome to PixelPlayerOSS %1$s</string>
+    <string name="presentation_batch_g_beta_sheet_welcome_title">Welcome to Ye Player %1$s</string>
     <string name="presentation_batch_g_beta_sheet_welcome_body">You\'re using a beta build that may contain bugs, crashes, or experimental features. Help us improve by reporting issues.</string>
     <string name="presentation_batch_g_beta_sheet_welcome_body_stable">You\'re running the stable release build. Check the changelog to see what\'s new, and report anything that misbehaves.</string>
     <string name="presentation_batch_g_beta_sheet_expect_title">What to expect</string>
@@ -274,7 +274,7 @@ Backslash (\) can be used to escape character delimiters.</string>
     <string name="presentation_batch_g_beta_sheet_report_summary">A quick checklist before opening a new issue.</string>
     <string name="presentation_batch_g_beta_sheet_before_title">Before opening an issue</string>
     <string name="presentation_batch_g_beta_sheet_before_1">Search existing open and closed issues to avoid duplicates.</string>
-    <string name="presentation_batch_g_beta_sheet_before_2">Update to the latest PixelPlayerOSS version and confirm the problem still happens.</string>
+    <string name="presentation_batch_g_beta_sheet_before_2">Update to the latest Ye Player version and confirm the problem still happens.</string>
     <string name="presentation_batch_g_beta_sheet_before_3">Restart the app and confirm the problem persists.</string>
     <string name="presentation_batch_g_beta_sheet_before_4">Try to reproduce it and write down the exact steps.</string>
     <string name="presentation_batch_g_beta_sheet_issue_type_title">Which issue type?</string>
@@ -292,7 +292,7 @@ Backslash (\) can be used to escape character delimiters.</string>
     <string name="presentation_batch_g_beta_sheet_bug_screenshot">Screenshot / video: if available.</string>
     <string name="presentation_batch_g_beta_sheet_bug_logs">Logs / stack trace: if available.</string>
     <string name="presentation_batch_g_beta_sheet_env_title">Environment</string>
-    <string name="presentation_batch_g_beta_sheet_env_version">PixelPlayerOSS version:</string>
+    <string name="presentation_batch_g_beta_sheet_env_version">Ye Player version:</string>
     <string name="presentation_batch_g_beta_sheet_env_source">Install source: GitHub Release, debug build, nightly build, etc.</string>
     <string name="presentation_batch_g_beta_sheet_env_android">Android version:</string>
     <string name="presentation_batch_g_beta_sheet_env_device">Device model:</string>
@@ -326,7 +326,7 @@ Backslash (\) can be used to escape character delimiters.</string>
     <string name="presentation_batch_g_album_sel_selected">selected</string>
     <string name="presentation_batch_g_album_sel_queue_hint">Queue + play respects your selection order.</string>
     <string name="presentation_batch_g_album_sel_limit">Limit: %1$d albums per selection.</string>
-    <string name="presentation_batch_g_app_name" translatable="false">PixelPlayerOSS</string>
+    <string name="presentation_batch_g_app_name" translatable="false">Ye Player</string>
     <string name="presentation_batch_g_app_tagline">Music Player</string>
     <string name="sidebar_edit_shortcuts">Edit shortcuts</string>
     <string name="sidebar_shortcuts_dialog_title">Sidebar shortcuts</string>
@@ -362,7 +362,7 @@ Backslash (\) can be used to escape character delimiters.</string>
     <string name="presentation_batch_g_backup_cd_select_all">Select all</string>
     <string name="presentation_batch_g_backup_cd_clear_selection">Clear selection</string>
     <string name="presentation_batch_g_backup_entries_will_replace">%1$d entries · Will replace current data</string>
-    <string name="presentation_batch_g_player_cd_cloud_stream">Cloud stream</string>
+    <string name="presentation_batch_g_player_cd_cloud_stream">Streaming</string>
     <string name="presentation_batch_g_player_cd_collapse">Collapse player</string>
     <string name="presentation_batch_g_player_cd_queue">Queue</string>
     <string name="presentation_batch_g_player_cd_lyrics">Lyrics</string>

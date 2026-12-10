@@ -13,6 +13,8 @@ import com.lostf1sh.pixelplayeross.data.database.OfflineTrackDao
 import com.lostf1sh.pixelplayeross.data.database.OfflineTrackEntity
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.worker.CloudTrackDownloadWorker
+import com.lostf1sh.pixelplayeross.data.yetracker.YeLocalCopy
+import com.lostf1sh.pixelplayeross.data.yetracker.isYeTrackerStreamUri
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.security.MessageDigest
@@ -60,7 +62,8 @@ data class OfflineDownload(
 class CloudOfflineRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val dao: OfflineTrackDao,
-    private val workManager: WorkManager
+    private val workManager: WorkManager,
+    private val yeDownloadSettings: com.lostf1sh.pixelplayeross.data.yetracker.YeDownloadSettings,
 ) {
     private val mutationMutex = Mutex()
 
@@ -90,13 +93,12 @@ class CloudOfflineRepository @Inject constructor(
                     val sourceUri = song.contentUriString
                     val provider = providerFor(sourceUri) ?: return@mapNotNull null
                     val existing = existingByUri[sourceUri]
-                    val completedFileAvailable = existing?.localPath?.let(::File)
-                        ?.let { it.isFile && it.length() > 0L } == true
+                    val completedFileAvailable = YeLocalCopy.exists(context, existing?.localPath)
                     if (!shouldStartNewAttempt(existing?.state, completedFileAvailable)) {
                         return@mapNotNull null
                     }
                     existing?.let {
-                        it.localPath?.let(::File)?.delete()
+                        YeLocalCopy.delete(context, it.localPath)
                         deleteAttemptFiles(context, it.downloadId, it.attemptId)
                     }
                     OfflineTrackEntity(
@@ -147,7 +149,7 @@ class CloudOfflineRepository @Inject constructor(
             val existing = dao.getBySourceUri(sourceUri) ?: return@withLock
             if (existing.state != OfflineDownloadStatus.FAILED.storageValue) return@withLock
 
-            existing.localPath?.let(::File)?.delete()
+            YeLocalCopy.delete(context, existing.localPath)
             deleteAttemptFiles(context, existing.downloadId, existing.attemptId)
 
             val attemptId = UUID.randomUUID().toString()
@@ -188,7 +190,7 @@ class CloudOfflineRepository @Inject constructor(
             try {
                 workManager.cancelAllWorkByTag(workName(entity.downloadId)).await()
             } finally {
-                entity.localPath?.let(::File)?.takeIf { it.exists() }?.delete()
+                YeLocalCopy.delete(context, entity.localPath)
                 deleteAttemptFiles(context, entity.downloadId, entity.attemptId)
             }
         }
@@ -198,9 +200,9 @@ class CloudOfflineRepository @Inject constructor(
     suspend fun resolveLocalUri(sourceUri: String): Uri? = withContext(Dispatchers.IO) {
         val entity = dao.getBySourceUri(sourceUri) ?: return@withContext null
         if (entity.state != OfflineDownloadStatus.COMPLETE.storageValue) return@withContext null
-        val file = entity.localPath?.let(::File)
-        if (file?.isFile == true && file.length() > 0L) {
-            Uri.fromFile(file)
+        val path = entity.localPath
+        if (path != null && YeLocalCopy.exists(context, path)) {
+            YeLocalCopy.toUri(path)
         } else {
             dao.deleteBySourceUri(sourceUri)
             null
@@ -209,6 +211,7 @@ class CloudOfflineRepository @Inject constructor(
 
     companion object {
         private const val QUEUE_BATCH_SIZE = 100
+        const val PROVIDER_YETRACKER = "yetracker"
 
         fun isCloudSong(song: Song): Boolean = providerFor(song.contentUriString) != null
 
@@ -222,7 +225,7 @@ class CloudOfflineRepository @Inject constructor(
         ) {
             "navidrome" -> "navidrome"
             "jellyfin" -> "jellyfin"
-            else -> null
+            else -> if (isYeTrackerStreamUri(sourceUri)) PROVIDER_YETRACKER else null
         }
 
         fun downloadId(sourceUri: String): String =
@@ -268,7 +271,9 @@ class CloudOfflineRepository @Inject constructor(
     ) = OneTimeWorkRequestBuilder<CloudTrackDownloadWorker>()
         .setConstraints(
             Constraints.Builder()
-                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .setRequiredNetworkType(
+                    if (yeDownloadSettings.wifiOnly.value) NetworkType.UNMETERED else NetworkType.CONNECTED
+                )
                 .setRequiresStorageNotLow(true)
                 .build()
         )

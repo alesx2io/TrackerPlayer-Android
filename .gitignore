@@ -45,3 +45,10 @@ markdown.xml
 /AGENTS.md
 
 graphify-out/
+build.log
+build-release.log
+tools/preview/
+
+# Ye Player: script e anteprime locali (percorsi di questo PC)
+/tools/
+/build.sh

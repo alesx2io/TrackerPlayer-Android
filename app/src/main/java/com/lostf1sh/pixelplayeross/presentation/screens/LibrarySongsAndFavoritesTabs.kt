@@ -2,6 +2,8 @@
 
 package com.lostf1sh.pixelplayeross.presentation.screens
 
+import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -212,6 +214,58 @@ fun LibraryFavoritesTab(
             bottomBarHeight = bottomBarHeight
         )
     } else {
+        // Ye Player: ricerca dentro i brani piaciuti (carica tutti i preferiti e li filtra).
+        val yeSearchEnabled = com.lostf1sh.pixelplayeross.presentation.yetracker.rememberYeSearchEnabled(
+            com.lostf1sh.pixelplayeross.presentation.yetracker.YeSearchPlace.FAVORITES
+        )
+        var yeSearching by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+        var yeQuery by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+        var yeAll by remember { androidx.compose.runtime.mutableStateOf<List<Song>>(emptyList()) }
+        LaunchedEffect(yeSearching) { if (yeSearching) yeAll = playerViewModel.yeAllFavoriteSongs() }
+        val yeResults = remember(yeAll, yeQuery) {
+            yeAll.filter { com.lostf1sh.pixelplayeross.presentation.yetracker.yeMatches(yeQuery, it.title, it.displayArtist, it.album) }
+        }
+        androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
+        if (yeSearchEnabled && !yeSearching) {
+            androidx.compose.foundation.layout.Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                androidx.compose.material3.TextButton(onClick = { yeSearching = true }) {
+                    Icon(androidx.compose.material.icons.Icons.Rounded.Search, null, modifier = Modifier.size(18.dp))
+                    androidx.compose.foundation.layout.Spacer(Modifier.size(6.dp))
+                    Text(stringResource(R.string.ye_search_songs))
+                }
+            }
+        }
+        com.lostf1sh.pixelplayeross.presentation.yetracker.YeFolderSearchField(
+            visible = yeSearching && yeSearchEnabled,
+            query = yeQuery,
+            onQueryChange = { yeQuery = it },
+            onClose = { yeSearching = false; yeQuery = "" },
+        )
+        if (yeSearching && yeQuery.isNotBlank()) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + 30.dp),
+            ) {
+                items(yeResults.size, key = { yeResults[it].id }) { index ->
+                    val song = yeResults[index]
+                    LibraryPlaybackAwareSongItem(
+                        song = song,
+                        playerViewModel = playerViewModel,
+                        customShape = getSegmentedItemShape(index, yeResults.size),
+                        onMoreOptionsClick = { onMoreOptionsClick(song) },
+                        isSelected = false,
+                        selectionIndex = null,
+                        isSelectionMode = false,
+                        onLongPress = {},
+                        onClick = { playerViewModel.showAndPlaySongFromFavorites(song) }
+                    )
+                }
+            }
+        } else
         Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
@@ -305,6 +359,7 @@ fun LibraryFavoritesTab(
                     )
                 }
             }
+        }
         }
     }
 }

@@ -488,11 +488,11 @@ object SettingsRegistry {
             SettingSpec(
                 id = "appearance_palette_style",
                 itemKey = "item_appearance_palette_style",
-                titleRes = R.string.setcat_album_art_palette_title,
+                titleRes = R.string.ye_settings_color,
                 category = SettingsCategory.APPEARANCE,
                 subscreenRoute = Screen.PaletteStyle.createRoute(),
                 type = SettingType.NAVIGABLE_CARD,
-                keywordsStatic = listOf("palette", "color", "monet", "material you", "accent", "album colors")
+                keywordsStatic = listOf("palette", "color", "monet", "material you", "accent", "album colors", "app color", "colore")
             ),
             SettingSpec(
                 id = "appearance_carousel_style",
@@ -979,16 +979,6 @@ object SettingsRegistry {
                 subscreenRoute = Screen.SettingsCategory.createRoute("about"),
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf("version", "credits", "about", "info", "app")
-            ),
-            SettingSpec(
-                id = "updates",
-                itemKey = "item_updates",
-                titleRes = R.string.updates_title,
-                subtitleRes = R.string.updates_settings_subtitle,
-                category = SettingsCategory.ABOUT,
-                subscreenRoute = Screen.Updates.route,
-                type = SettingType.NAVIGABLE_CARD,
-                keywordsStatic = listOf("update", "upgrade", "version", "alpha", "stable", "f-droid", "github", "channel")
             ),
             SettingSpec(
                 id = "about_licenses",

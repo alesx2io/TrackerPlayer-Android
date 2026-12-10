@@ -95,6 +95,37 @@
             android:windowSoftInputMode="adjustResize" />
 
 
+
+        <activity
+            android:name=".presentation.yetracker.YeGalleryActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize"
+            android:theme="@style/Theme.PixelPlayer" />
+        <!-- Ye Player: ritorno dal dialogo "Autorizza" di Discord (stato "In ascolto su Ye Player"). -->
+        <activity
+            android:name=".presentation.yetracker.YeDiscordCallbackActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:launchMode="singleTask"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="yeplayer-auth" android:host="discord" android:pathPrefix="/callback" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".presentation.yetracker.YeMediaViewerActivity"
+            android:exported="false"
+            android:supportsPictureInPicture="true"
+            android:resizeableActivity="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.yeplayer.app.video"
+            android:screenOrientation="fullSensor"
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize"
+            android:theme="@style/Theme.PixelPlayer" />
         <activity
             android:name=".ExternalPlayerActivity"
             android:exported="true"

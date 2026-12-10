@@ -1,5 +1,6 @@
 package com.lostf1sh.pixelplayeross.presentation.components
 
+import androidx.compose.material.icons.rounded.LibraryMusic
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -22,7 +23,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Gavel
@@ -351,7 +351,7 @@ fun BetaInfoBottomSheet(modifier: Modifier = Modifier) {
                     )
                     BetaSectionDivider()
                     BetaSubsectionHeader(
-                        icon = Icons.Rounded.Cloud,
+                        icon = Icons.Rounded.LibraryMusic,
                         title = stringResource(R.string.presentation_batch_g_beta_sheet_nightly_report_title)
                     )
                     Text(

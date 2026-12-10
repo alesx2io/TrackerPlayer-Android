@@ -49,7 +49,10 @@ fun rememberSmoothProgress(
     totalDuration: Long,
     sampleWhilePlayingMs: Long = 200L,
     sampleWhilePausedMs: Long = 800L,
-    isVisible: Boolean = true
+    isVisible: Boolean = true,
+    // Ye Player: con il player aperto la posizione avanza a ogni fotogramma, stimata tra un
+    // campione e l'altro. Prima saltava ogni 180 ms: sui brani brevi ogni salto era ben visibile.
+    frameSmooth: Boolean = false
 ): Pair<androidx.compose.runtime.State<Float>, androidx.compose.runtime.State<Long>> {
     var sampledPosition by remember { mutableLongStateOf(0L) }
     var sampledFraction by remember { mutableFloatStateOf(0f) }
@@ -59,19 +62,25 @@ fun rememberSmoothProgress(
     val latestSampleWhilePlayingMs by rememberUpdatedState(sampleWhilePlayingMs)
     val latestSampleWhilePausedMs by rememberUpdatedState(sampleWhilePausedMs)
     val latestIsVisible by rememberUpdatedState(isVisible)
+    val latestFrameSmooth by rememberUpdatedState(frameSmooth)
 
     val safeUpperBound = totalDuration.coerceAtLeast(0L)
     val safeDuration = totalDuration.coerceAtLeast(1L)
 
     LaunchedEffect(totalDuration) {
-        fun sampleNow() {
-            val rawPosition = latestPositionProvider()
-            val clampedPosition = rawPosition.coerceIn(0L, safeUpperBound)
+        fun publish(position: Long) {
+            val clampedPosition = position.coerceIn(0L, safeUpperBound)
             sampledPosition = clampedPosition
             sampledFraction = (clampedPosition / safeDuration.toFloat()).coerceIn(0f, 1f)
         }
+        fun sampleNow() = publish(latestPositionProvider())
 
         sampleNow()
+
+        // Ultimo valore reale ricevuto e quando è cambiato: la posizione mostrata avanza da lì.
+        var anchorRaw = latestPositionProvider()
+        var anchorNanos = 0L
+        var shown = anchorRaw.toDouble()
 
         while (isActive) {
             val isVisible = latestIsVisible
@@ -84,14 +93,38 @@ fun rememberSmoothProgress(
                 }.first { it }
 
                 sampleNow()
+                anchorRaw = latestPositionProvider()
+                anchorNanos = 0L
+                shown = anchorRaw.toDouble()
                 if (!latestIsVisible || !latestIsPlayingProvider()) {
                     continue
                 }
             }
 
-            val delayMillis = latestSampleWhilePlayingMs
-            delay(delayMillis.coerceAtLeast(1L))
-            sampleNow()
+            if (latestFrameSmooth) {
+                androidx.compose.runtime.withFrameNanos { now ->
+                    val raw = latestPositionProvider()
+                    if (anchorNanos == 0L || raw != anchorRaw) {
+                        val jump = raw - shown
+                        // Un salto grande (seek, cambio brano) si applica subito; altrimenti la
+                        // posizione mostrata si riallinea dolcemente al valore reale.
+                        if (anchorNanos == 0L || kotlin.math.abs(jump) > 400) shown = raw.toDouble()
+                        anchorRaw = raw
+                        anchorNanos = now
+                    }
+                    val elapsedMs = (now - anchorNanos) / 1_000_000.0
+                    // Mai oltre un intervallo di aggiornamento in avanti rispetto all'ultimo valore reale.
+                    val predicted = anchorRaw + elapsedMs.coerceAtMost(600.0)
+                    // Correzione morbida verso la previsione: niente salti, niente passi indietro.
+                    shown = maxOf(shown, shown + (predicted - shown) * 0.35)
+                    publish(shown.toLong())
+                }
+            } else {
+                val delayMillis = latestSampleWhilePlayingMs
+                delay(delayMillis.coerceAtLeast(1L))
+                sampleNow()
+                anchorNanos = 0L
+            }
         }
     }
 

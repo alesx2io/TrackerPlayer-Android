@@ -1,0 +1,7 @@
+# Ye Player: il codice del tracker viene compilato già all'installazione, così le prime
+# animazioni e i primi scorrimenti non girano in modalità interpretata (scatti a 60 fps o meno).
+HSPLcom/lostf1sh/pixelplayeross/presentation/yetracker/**;->**(**)**
+HSPLcom/lostf1sh/pixelplayeross/data/yetracker/**;->**(**)**
+HSPLcom/lostf1sh/pixelplayeross/utils/YeFrameRate**;->**(**)**
+Lcom/lostf1sh/pixelplayeross/presentation/yetracker/**;
+Lcom/lostf1sh/pixelplayeross/data/yetracker/**;

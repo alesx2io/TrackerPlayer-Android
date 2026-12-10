@@ -1364,6 +1364,10 @@ class PlayerViewModel @Inject constructor(
 
     val favoritesPagingFlow = libraryStateHolder.favoritesPagingFlow
 
+    /** Ye Player: tutti i brani piaciuti, per la ricerca dentro "Brani piaciuti". */
+    suspend fun yeAllFavoriteSongs(): List<Song> =
+        musicRepository.getFavoriteSongsOnce(playerUiState.value.currentStorageFilter)
+
     val dailyMixSongs: StateFlow<ImmutableList<Song>> = dailyMixStateHolder.dailyMixSongs
     val yourMixSongs: StateFlow<ImmutableList<Song>> = dailyMixStateHolder.yourMixSongs
 

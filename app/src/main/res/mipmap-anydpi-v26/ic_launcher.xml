@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Ye Player: MiniDisc stilizzato, generato da tools/ye_icon.py.
+     Il livello monochrome è l'icona a tema che Android colora con i colori Material You. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@mipmap/ic_launcher_background"/>
-    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
-    <monochrome android:drawable="@drawable/new_monochrome"/>
+    <background android:drawable="@color/ye_launcher_background"/>
+    <foreground android:drawable="@drawable/ye_launcher_foreground"/>
+    <monochrome android:drawable="@drawable/ye_launcher_monochrome"/>
 </adaptive-icon>

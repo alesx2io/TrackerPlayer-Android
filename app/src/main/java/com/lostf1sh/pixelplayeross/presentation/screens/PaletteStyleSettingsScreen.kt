@@ -1,5 +1,6 @@
 package com.lostf1sh.pixelplayeross.presentation.screens
 
+import androidx.compose.material3.SegmentedButton
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -93,6 +94,13 @@ fun PaletteStyleSettingsScreen(
 
     val currentSong = stablePlayerState.currentSong
     val isMiniPlayerVisible = currentSong != null
+    // Ye Player: colore manuale scelto dall'utente; se c'è, stili e anteprime partono da lui.
+    val yeContext = androidx.compose.ui.platform.LocalContext.current
+    remember { com.lostf1sh.pixelplayeross.data.yetracker.YeAppearancePrefs.load(yeContext) }
+    val yeSeed by com.lostf1sh.pixelplayeross.data.yetracker.YeAppearancePrefs.seed.collectAsStateWithLifecycle()
+    LaunchedEffect(uiState.albumArtPaletteStyle) {
+        com.lostf1sh.pixelplayeross.data.yetracker.YeAppearancePrefs.setPaletteStyle(yeContext, uiState.albumArtPaletteStyle.storageKey)
+    }
     val seedKey = currentSong?.albumArtUriString ?: currentSong?.id ?: "system"
     var seedColor by remember(seedKey) { mutableStateOf<Color?>(null) }
 
@@ -104,7 +112,7 @@ fun PaletteStyleSettingsScreen(
         }
     }
 
-    val resolvedSeed = seedColor ?: if (currentSong != null) albumScheme.primary else baseScheme.primary
+    val resolvedSeed = yeSeed?.let { Color(it) } ?: seedColor ?: if (currentSong != null) albumScheme.primary else baseScheme.primary
 
     val styleSchemes = remember(resolvedSeed, isDarkTheme) {
         AlbumArtPaletteStyle.entries.associateWith { style ->
@@ -159,7 +167,7 @@ fun PaletteStyleSettingsScreen(
     val hasPendingChanges =
         pendingStyle != uiState.albumArtPaletteStyle ||
             pendingAccuracy != uiState.albumArtColorAccuracy
-    val previewScheme = previewSchemePair?.let { pair ->
+    val previewScheme = (if (yeSeed != null) null else previewSchemePair)?.let { pair ->
         if (isDarkTheme) pair.dark else pair.light
     } ?: styleSchemes[pendingStyle] ?: albumScheme
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -176,6 +184,8 @@ fun PaletteStyleSettingsScreen(
                         style = pendingStyle,
                         accuracyLevel = pendingAccuracy
                     )
+                    // Lo stile vale anche per il colore scelto a mano.
+                    com.lostf1sh.pixelplayeross.data.yetracker.YeAppearancePrefs.setPaletteStyle(yeContext, pendingStyle.storageKey)
                 },
                 applyEnabled = hasPendingChanges
             )
@@ -195,6 +205,62 @@ fun PaletteStyleSettingsScreen(
                     .fillMaxWidth()
                     .padding(vertical = 2.dp)
             )
+
+            // Ye Player: da dove prende il colore l'app — copertina, sistema o colore scelto a mano.
+            Surface(
+                color = previewScheme.surfaceContainer,
+                shape = RoundedCornerShape(34.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.ye_settings_color),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = previewScheme.onSurface,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 18.dp)
+                    )
+                    val source = when {
+                        yeSeed != null -> 2
+                        uiState.globalNowPlayingThemeEnabled -> 0
+                        else -> 1
+                    }
+                    androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
+                        listOf(R.string.ye_color_source_cover, R.string.ye_color_source_system, R.string.ye_color_source_manual).forEachIndexed { index, label ->
+                            SegmentedButton(
+                                selected = source == index,
+                                onClick = {
+                                    when (index) {
+                                        0 -> { com.lostf1sh.pixelplayeross.data.yetracker.YeAppearancePrefs.setSeed(yeContext, null); settingsViewModel.setGlobalNowPlayingThemeEnabled(true) }
+                                        1 -> { com.lostf1sh.pixelplayeross.data.yetracker.YeAppearancePrefs.setSeed(yeContext, null); settingsViewModel.setGlobalNowPlayingThemeEnabled(false) }
+                                        else -> if (yeSeed == null) {
+                                            com.lostf1sh.pixelplayeross.data.yetracker.YeAppearancePrefs.setSeed(yeContext, 0xFF5856D6.toInt())
+                                            settingsViewModel.setGlobalNowPlayingThemeEnabled(false)
+                                        }
+                                    }
+                                },
+                                shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(index = index, count = 3)
+                            ) { Text(stringResource(label), maxLines = 1) }
+                        }
+                    }
+                    if (source == 2) {
+                        com.lostf1sh.pixelplayeross.presentation.yetracker.AppColorPicker(yeSeed) {
+                            com.lostf1sh.pixelplayeross.data.yetracker.YeAppearancePrefs.setSeed(yeContext, it)
+                            if (it != null) settingsViewModel.setGlobalNowPlayingThemeEnabled(false)
+                        }
+                    } else {
+                        Text(
+                            text = stringResource(if (source == 0) R.string.ye_color_source_cover_desc else R.string.ye_color_source_system_desc),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = previewScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 18.dp)
+                        )
+                    }
+                }
+            }
 
             Surface(
                 color = previewScheme.surfaceContainer,

@@ -83,7 +83,8 @@ class AppUpdateManager @Inject constructor(
 
     /** F-Droid already notifies its users, so background checks are opt-in there. */
     val autoCheckEnabled: Flow<Boolean> =
-        preferences.updateAutoCheckFlow.map { it ?: (installedChannel == UpdateChannel.ALPHA) }
+        // Ye Player: è un fork, gli aggiornamenti di PixelPlayer installerebbero un'altra app.
+        preferences.updateAutoCheckFlow.map { false }
 
     private val _status = MutableStateFlow<UpdateStatus>(UpdateStatus.Idle)
     val status: StateFlow<UpdateStatus> = _status.asStateFlow()

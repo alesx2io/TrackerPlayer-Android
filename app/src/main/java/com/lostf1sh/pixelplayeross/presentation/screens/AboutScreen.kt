@@ -178,20 +178,21 @@ fun AboutScreen(
         "N/A"
     }
 
+    // Ye Player: il sito del tracker, il progetto su cui si basa (codice sorgente, GPLv3) e le licenze.
     val projectLinks = listOf(
         ProjectLink(
+            id = "yetracker",
+            title = stringResource(R.string.ye_about_tracker_title),
+            subtitle = "yetracker.cc",
+            icon = rememberVectorPainter(Icons.Rounded.Public),
+            onClick = { openUrl(context, "https://yetracker.cc") },
+        ),
+        ProjectLink(
             id = "source",
-            title = stringResource(R.string.about_link_source_title),
+            title = stringResource(R.string.ye_about_based_on),
             subtitle = stringResource(R.string.about_link_source_subtitle),
             icon = painterResource(R.drawable.github),
             onClick = { openUrl(context, SourceRepoUrl) },
-        ),
-        ProjectLink(
-            id = "fdroid",
-            title = stringResource(R.string.about_link_fdroid_title),
-            subtitle = stringResource(R.string.about_link_fdroid_subtitle),
-            icon = painterResource(R.drawable.fdroid),
-            onClick = { openUrl(context, FDroidUrl) },
         ),
         ProjectLink(
             id = "licenses",
@@ -319,20 +320,12 @@ fun AboutScreen(
                 )
             }
 
-            item(key = "support_card") {
-                AboutSupportCard(
-                    onSponsorClick = { openUrl(context, SponsorUrl) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .padding(top = 12.dp),
-                )
-            }
+            // Ye Player: niente richiesta di donazioni (resta il link al codice sorgente, GPLv3).
 
             item(key = "project_title") {
                 AboutSectionHeader(
                     title = stringResource(R.string.about_project_title),
-                    subtitle = stringResource(R.string.about_project_subtitle),
+                    subtitle = stringResource(R.string.ye_about_project_subtitle),
                     modifier = Modifier.padding(top = 24.dp),
                 )
             }
@@ -354,8 +347,8 @@ fun AboutScreen(
 
             item(key = "maintainer_title") {
                 AboutSectionHeader(
-                    title = stringResource(R.string.about_maintainer_title),
-                    subtitle = stringResource(R.string.about_maintainer_subtitle),
+                    title = stringResource(R.string.ye_about_credits_title),
+                    subtitle = stringResource(R.string.ye_about_credits_subtitle),
                     modifier = Modifier.padding(top = 24.dp),
                 )
             }
@@ -364,8 +357,21 @@ fun AboutScreen(
                 items = AboutMaintainers,
                 key = { _, contributor -> "maintainer_${contributor.id}" },
             ) { index, contributor ->
+                // Ye Player: crediti agli autori di PixelPlayerOSS e del PixelPlayer originale.
+                val credit = when (contributor.id) {
+                    "lostf1sh" -> contributor.copy(
+                        role = stringResource(R.string.ye_credit_oss_role),
+                        detail = stringResource(R.string.ye_credit_oss_detail),
+                        telegramUrl = null,
+                    )
+                    else -> contributor.copy(
+                        role = stringResource(R.string.ye_credit_original_role),
+                        detail = stringResource(R.string.ye_credit_original_detail),
+                        badge = null,
+                    )
+                }
                 ContributorCard(
-                    contributor = contributor,
+                    contributor = credit,
                     shape = expressiveListShape(index = index, count = AboutMaintainers.size),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -424,7 +430,7 @@ private fun AboutHeroCard(
                         color = MaterialTheme.colorScheme.primaryContainer,
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.pixelplayer_base_monochrome),
+                            painter = painterResource(R.drawable.ye_launcher_monochrome),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.padding(10.dp).size(28.dp),
@@ -491,7 +497,7 @@ private fun AboutHeroCard(
 private fun CommunitySignalsRow() {
     val labels = listOf(
         stringResource(R.string.about_signal_open_source) to Icons.Rounded.Public,
-        stringResource(R.string.about_signal_community_first) to Icons.Rounded.AutoAwesome,
+        stringResource(R.string.ye_about_chip_tracker) to Icons.Rounded.AutoAwesome,
         stringResource(R.string.about_signal_material3) to Icons.Rounded.Palette,
     )
 

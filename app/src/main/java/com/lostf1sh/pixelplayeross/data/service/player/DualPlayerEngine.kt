@@ -1193,6 +1193,19 @@ class DualPlayerEngine @Inject constructor(
             override fun resolveDataSpec(dataSpec: DataSpec): DataSpec {
                 val uri = dataSpec.uri
                 val scheme = uri.scheme
+                // Ye Player: i brani del tracker sono URL https diretti; se sono stati scaricati
+                // si riproduce la copia locale (file privato o documento nella cartella scelta).
+                if (scheme == "https" &&
+                    com.lostf1sh.pixelplayeross.data.yetracker.isYeTrackerStreamUri(uri.toString())
+                ) {
+                    val offlineUri = try {
+                        runBlocking { cloudOfflineRepository.resolveLocalUri(uri.toString()) }
+                    } catch (e: Exception) {
+                        Timber.tag("DualPlayerEngine").w(e, "Offline copy lookup failed")
+                        null
+                    }
+                    return if (offlineUri != null) dataSpec.buildUpon().setUri(offlineUri).build() else dataSpec
+                }
                 if (scheme in CLOUD_PROXY_SCHEMES) {
                     val originalUri = uri.toString()
                     val offlineUri = try {

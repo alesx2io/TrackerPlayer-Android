@@ -43,7 +43,8 @@ fun AlbumCarouselSection(
     modifier: Modifier = Modifier,
     carouselStyle: String = CarouselStyle.NO_PEEK,
     itemSpacing: Dp = 8.dp,
-    albumArtQuality: AlbumArtQuality = AlbumArtQuality.MEDIUM
+    albumArtQuality: AlbumArtQuality = AlbumArtQuality.MEDIUM,
+    swipeEnabled: Boolean = true
 ) {
     if (queue.isEmpty()) return
 
@@ -178,6 +179,7 @@ fun AlbumCarouselSection(
             carouselStyle = if (pagerState.pageCount == 1) CarouselStyle.NO_PEEK else carouselStyle,
             carouselWidth = availableWidth,
             itemKey = { index -> carouselItemKeys.getOrNull(index) ?: "queue_item_$index" },
+            userScrollEnabled = swipeEnabled,
             content = { index ->
                 val song = queue[index]
                 val coverUri = remember(song.albumArtUriString, albumArtQuality) {

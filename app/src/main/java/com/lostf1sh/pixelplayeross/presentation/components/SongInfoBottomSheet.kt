@@ -2,6 +2,9 @@
 
 package com.lostf1sh.pixelplayeross.presentation.components
 
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.DownloadDone
+import androidx.compose.material.icons.rounded.LibraryMusic
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -35,9 +38,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.AudioFile
-import androidx.compose.material.icons.rounded.Cloud
-import androidx.compose.material.icons.rounded.CloudDownload
-import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Link
@@ -637,8 +637,8 @@ fun SongInfoBottomSheet(
                                                 ) {
                                                     Icon(
                                                         when (offlineDownload?.status) {
-                                                            OfflineDownloadStatus.COMPLETE -> Icons.Rounded.CloudDone
-                                                            else -> if (isCloudSong) Icons.Rounded.CloudDownload else Icons.Default.DeleteForever
+                                                            OfflineDownloadStatus.COMPLETE -> Icons.Rounded.DownloadDone
+                                                            else -> if (isCloudSong) Icons.Rounded.Download else Icons.Default.DeleteForever
                                                         },
                                                         contentDescription = stringResource(
                                                             if (isCloudSong) R.string.cloud_download_action else R.string.delete_action
@@ -786,7 +786,7 @@ fun SongInfoBottomSheet(
                                                 SongInfoSegmentedListItem(
                                                     headline = stringResource(songLocationInfo.labelRes),
                                                     supporting = songLocationInfo.value,
-                                                    icon = if (songLocationInfo.isCloud) Icons.Rounded.Cloud else Icons.Rounded.AudioFile,
+                                                    icon = if (songLocationInfo.isCloud) Icons.Rounded.LibraryMusic else Icons.Rounded.AudioFile,
                                                     iconDescription = stringResource(
                                                         if (songLocationInfo.isCloud) {
                                                             R.string.cd_provider_icon

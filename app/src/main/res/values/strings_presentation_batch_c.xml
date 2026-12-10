@@ -21,8 +21,8 @@
     <string name="cd_import_m3u_playlist">Import M3U playlist</string>
     <string name="cd_locate_current_song">Locate current song</string>
     <string name="library_storage_filter_all_songs">All Songs</string>
-    <string name="library_storage_filter_online">Cloud</string>
-    <string name="library_storage_filter_offline">Local</string>
+    <string name="library_storage_filter_online">Tracker</string>
+    <string name="library_storage_filter_offline">On device</string>
     <string name="cd_sort_options">Sort options</string>
 
     <string name="lyrics_synced_badge">SYNCED</string>
@@ -38,29 +38,29 @@
 
     
     <string name="lib_empty_songs_all_title">No songs yet</string>
-    <string name="lib_empty_songs_all_subtitle">Add music to your device or sync a cloud source to start listening.</string>
+    <string name="lib_empty_songs_all_subtitle">Sync the tracker or add music to your device to start listening.</string>
     <string name="lib_empty_songs_offline_title">No local songs found</string>
     <string name="lib_empty_songs_offline_subtitle">Try another source filter or rescan your device library.</string>
-    <string name="lib_empty_songs_online_title">No cloud songs found</string>
-    <string name="lib_empty_songs_online_subtitle">Sync Navidrome or Jellyfin songs, or switch to local source.</string>
+    <string name="lib_empty_songs_online_title">No tracker songs yet</string>
+    <string name="lib_empty_songs_online_subtitle">Songs from Ye Tracker appear here after the library syncs.</string>
     <string name="lib_empty_albums_all_title">No albums available</string>
     <string name="lib_empty_albums_all_subtitle">Albums will appear here as soon as your library has grouped tracks.</string>
     <string name="lib_empty_albums_offline_title">No local albums found</string>
     <string name="lib_empty_albums_offline_subtitle">Local songs are required to build local album groups.</string>
-    <string name="lib_empty_albums_online_title">No cloud albums found</string>
-    <string name="lib_empty_albums_online_subtitle">Cloud songs with album data will appear here after sync.</string>
+    <string name="lib_empty_albums_online_title">No tracker eras yet</string>
+    <string name="lib_empty_albums_online_subtitle">Eras from Ye Tracker appear here after the library syncs.</string>
     <string name="lib_empty_artists_all_title">No artists available</string>
     <string name="lib_empty_artists_all_subtitle">Artists are shown after songs are indexed from any source.</string>
     <string name="lib_empty_artists_offline_title">No local artists found</string>
     <string name="lib_empty_artists_offline_subtitle">No artist metadata is available for local songs right now.</string>
-    <string name="lib_empty_artists_online_title">No cloud artists found</string>
-    <string name="lib_empty_artists_online_subtitle">Cloud artist entries appear when remote songs are synced.</string>
+    <string name="lib_empty_artists_online_title">No tracker artists yet</string>
+    <string name="lib_empty_artists_online_subtitle">Artists appear here after the library syncs with Ye Tracker.</string>
     <string name="lib_empty_liked_all_title">No liked songs yet</string>
     <string name="lib_empty_liked_all_subtitle">Tap the heart icon while playing a song to save it here.</string>
     <string name="lib_empty_liked_offline_title">No liked local songs</string>
     <string name="lib_empty_liked_offline_subtitle">Switch source filter or like songs from your device.</string>
-    <string name="lib_empty_liked_online_title">No liked cloud songs</string>
-    <string name="lib_empty_liked_online_subtitle">Like Navidrome or Jellyfin tracks to see them in this view.</string>
+    <string name="lib_empty_liked_online_title">No liked tracker songs</string>
+    <string name="lib_empty_liked_online_subtitle">Like songs from the tracker to see them here.</string>
     <string name="lib_empty_folders_title">No folders found</string>
     <string name="lib_empty_folders_subtitle">Internal storage folders with music will appear here.</string>
     <string name="lib_empty_playlists_title">No playlists yet</string>

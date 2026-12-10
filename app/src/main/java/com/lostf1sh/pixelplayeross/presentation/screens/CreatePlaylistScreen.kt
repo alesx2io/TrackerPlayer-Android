@@ -2,6 +2,7 @@
 
 package com.lostf1sh.pixelplayeross.presentation.screens
 
+import androidx.compose.material.icons.rounded.LibraryMusic
 import android.net.Uri
 import java.util.Locale
 import androidx.activity.compose.BackHandler
@@ -52,7 +53,6 @@ import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.AudioFile
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GridView
@@ -565,7 +565,7 @@ private fun CreatePlaylistContent(
                                         )
                                     } else {
                                         Icon(
-                                            imageVector = Icons.Rounded.Cloud,
+                                            imageVector = Icons.Rounded.LibraryMusic,
                                             contentDescription = null,
                                             modifier = Modifier.size(18.dp)
                                         )

@@ -1,5 +1,7 @@
 package com.lostf1sh.pixelplayeross.ui.theme
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -170,7 +172,20 @@ fun PixelPlayerTheme(
 ) {
     val context = LocalContext.current
     val isAmoled = isAmoledThemePreset(themePreset)
+    // Ye Player: colore scelto dall'utente, da cui Material You genera tutta la tavolozza.
+    // I colori del brano in riproduzione (se attivi) restano prioritari.
+    androidx.compose.runtime.remember { com.lostf1sh.pixelplayeross.data.yetracker.YeAppearancePrefs.load(context) }
+    val yeSeed by com.lostf1sh.pixelplayeross.data.yetracker.YeAppearancePrefs.seed.collectAsState()
+    val yePalette by com.lostf1sh.pixelplayeross.data.yetracker.YeAppearancePrefs.paletteStyle.collectAsState()
+    val yeSeedScheme = remember(yeSeed, yePalette) {
+        yeSeed?.let {
+            generateColorSchemeFromSeed(Color(it), com.lostf1sh.pixelplayeross.data.preferences.AlbumArtPaletteStyle.fromStorageKey(yePalette))
+        }
+    }
     val finalColorScheme = when {
+        !isAmoled && colorSchemePairOverride == null && yeSeedScheme != null -> {
+            if (darkTheme) yeSeedScheme.dark else yeSeedScheme.light
+        }
         isAmoled -> remember(context, colorSchemePairOverride) {
             getAmoledColorScheme(context, colorSchemePairOverride)
         }

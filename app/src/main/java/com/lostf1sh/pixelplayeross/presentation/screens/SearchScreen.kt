@@ -305,7 +305,18 @@ fun SearchScreen(
     LaunchedEffect(searchQuery) {
         playerViewModel.performSearch(searchQuery)
     }
-    val searchResults = searchUiState.searchResults
+    // Ye Player: filtri dei brani (scaricati, sezioni, tipo, qualità). Con un filtro attivo si
+    // vedono solo i brani, perché album, artisti e playlist non hanno quei dati.
+    var yeFilter by remember { mutableStateOf(com.lostf1sh.pixelplayeross.data.yetracker.YeSongFilter()) }
+    val yeFilterData = com.lostf1sh.pixelplayeross.presentation.yetracker.rememberYeSongFilterData()
+    val yeFiltersVisible = currentFilter == SearchFilterType.ALL || currentFilter == SearchFilterType.SONGS
+    val searchResults = remember(searchUiState.searchResults, yeFilter, yeFilterData, yeFiltersVisible) {
+        val raw = searchUiState.searchResults
+        if (!yeFiltersVisible || !yeFilter.isActive) raw
+        else raw.filter { item ->
+            item is SearchResultItem.SongItem && yeFilterData.matches(yeFilter, item.song)
+        }.toImmutableList()
+    }
     val handleSongMoreOptionsClick: (Song) -> Unit = { song ->
         playerViewModel.selectSongForInfo(song)
         showSongInfoBottomSheet = true
@@ -500,8 +511,17 @@ fun SearchScreen(
                                 onGenreClick = { genre ->
                                     Timber.tag("SearchScreen")
                                         .d("Genre clicked: ${genre.name} (ID: ${genre.id})")
-                                    val encodedGenreId = java.net.URLEncoder.encode(genre.id, "UTF-8")
-                                    navController.navigateSafely(Screen.GenreDetail.createRoute(encodedGenreId))
+                                    // Ye Player: una sezione del tracker si apre direttamente nel Tracker.
+                                    val yeSection = com.lostf1sh.pixelplayeross.data.yetracker.yeSectionForLabel(genre.name)
+                                    if (yeSection != null) {
+                                        com.lostf1sh.pixelplayeross.presentation.yetracker.YeTrackerNav.open(yeSection.key)
+                                        navController.navigateSafely(Screen.Tracker.route) {
+                                            popUpTo(Screen.Tracker.route) { inclusive = true }
+                                        }
+                                    } else {
+                                        val encodedGenreId = java.net.URLEncoder.encode(genre.id, "UTF-8")
+                                        navController.navigateSafely(Screen.GenreDetail.createRoute(encodedGenreId))
+                                    }
                                 },
                                 playerViewModel = playerViewModel,
                                 modifier = Modifier.padding(top = 12.dp),
@@ -543,6 +563,7 @@ fun SearchScreen(
                             showSelectionActions = resultSelectionCount > 0,
                             modifier = Modifier.fillMaxWidth(),
                             filterChips = {
+                              Column(Modifier.fillMaxWidth()) {
                                 FlowRow(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -555,8 +576,17 @@ fun SearchScreen(
                                     SearchFilterChip(SearchFilterType.ALBUMS, currentFilter, playerViewModel)
                                     SearchFilterChip(SearchFilterType.ARTISTS, currentFilter, playerViewModel)
                                     SearchFilterChip(SearchFilterType.PLAYLISTS, currentFilter, playerViewModel)
-                                    SearchFilterChip(SearchFilterType.LYRICS, currentFilter, playerViewModel)
+                                    // Ye Player: i file del tracker non hanno testi, niente filtro "Testi".
                                 }
+                                if (yeFiltersVisible) {
+                                    com.lostf1sh.pixelplayeross.presentation.yetracker.YeSongFilterChips(
+                                        filter = yeFilter,
+                                        onFilterChange = { yeFilter = it },
+                                        data = yeFilterData,
+                                        modifier = Modifier.padding(bottom = 6.dp),
+                                    )
+                                }
+                              }
                             }
                         ) {
                             SelectionActionRow(

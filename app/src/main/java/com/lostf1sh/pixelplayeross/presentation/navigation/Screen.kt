@@ -6,6 +6,11 @@ import androidx.compose.runtime.Immutable
 
 @Immutable
 sealed class Screen(val route: String) {
+    object Tracker : Screen("tracker")
+    object YeSettings : Screen("ye_settings")
+    object TrackerEra : Screen("tracker_era/{tabKey}/{eraIndex}") {
+        fun createRoute(tabKey: String, eraIndex: Int) = "tracker_era/$tabKey/$eraIndex"
+    }
     object Home : Screen("home")
     object Search : Screen("search")
     object Library : Screen("library")

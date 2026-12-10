@@ -896,12 +896,19 @@ constructor(
 
     val sidebarShortcutsFlow: Flow<Set<String>> =
         dataStore.data.map { preferences ->
-            preferences[PreferencesKeys.SIDEBAR_SHORTCUTS] ?: SidebarShortcutKeys.DEFAULT
+            // Ye Player: chi aveva già personalizzato il menu riceve anche Tracker e Download
+            // (il segno "ye_v2" indica che la scelta è già stata fatta con le voci nuove).
+            val saved = preferences[PreferencesKeys.SIDEBAR_SHORTCUTS]
+            when {
+                saved == null -> SidebarShortcutKeys.DEFAULT
+                SidebarShortcutKeys.YE_MIGRATED !in saved -> saved + SidebarShortcutKeys.TRACKER + SidebarShortcutKeys.DOWNLOADS
+                else -> saved - SidebarShortcutKeys.YE_MIGRATED
+            }
         }
 
     suspend fun setSidebarShortcuts(shortcuts: Set<String>) {
         dataStore.edit { preferences ->
-            preferences[PreferencesKeys.SIDEBAR_SHORTCUTS] = shortcuts
+            preferences[PreferencesKeys.SIDEBAR_SHORTCUTS] = shortcuts + SidebarShortcutKeys.YE_MIGRATED
         }
     }
 
@@ -1598,7 +1605,7 @@ constructor(
 
     val launchTabFlow: Flow<String> =
             dataStore.data.map { preferences ->
-                preferences[PreferencesKeys.LAUNCH_TAB] ?: LaunchTab.HOME
+                preferences[PreferencesKeys.LAUNCH_TAB] ?: LaunchTab.TRACKER
             }
 
     suspend fun setLaunchTab(tab: String) {

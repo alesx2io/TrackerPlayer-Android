@@ -1,5 +1,8 @@
 package com.lostf1sh.pixelplayeross.data.worker
 
+import com.lostf1sh.pixelplayeross.data.yetracker.YeLocalCopy
+import com.lostf1sh.pixelplayeross.data.yetracker.isYeTrackerStreamUri
+
 import android.content.Context
 import androidx.core.net.toUri
 import androidx.hilt.work.HiltWorker
@@ -42,6 +45,7 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
     private val navidromeRepository: NavidromeRepository,
     private val jellyfinRepository: JellyfinRepository,
     private val exports: CloudDownloadExports,
+    private val yeStore: com.lostf1sh.pixelplayeross.data.yetracker.YeDownloadStore,
     baseOkHttpClient: OkHttpClient
 ) : CoroutineWorker(appContext, workerParams) {
     private val client = baseOkHttpClient.newBuilder()
@@ -62,7 +66,8 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
             return@withContext Result.success()
         }
         if (entity.state == OfflineDownloadStatus.COMPLETE.storageValue) {
-            entity.localPath?.let(::File)?.takeIf { it.isFile && it.length() > 0L }?.let { file ->
+            entity.localPath?.takeIf { !YeLocalCopy.isDocument(it) }
+                ?.let(::File)?.takeIf { it.isFile && it.length() > 0L }?.let { file ->
                 finishExport(entity, file, resumeInterruptedCopy = true)
             }
             return@withContext Result.success()
@@ -95,7 +100,10 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
                 if (!response.isSuccessful) {
                     throw DownloadHttpException(response.code)
                 }
-                if (!CloudStreamSecurity.isSupportedAudioContentType(response.header("Content-Type"))) {
+                val isYeTracker = entity.provider == CloudOfflineRepository.PROVIDER_YETRACKER
+                if (!(if (isYeTracker) isYeTrackerContentType(response.header("Content-Type"))
+                        else CloudStreamSecurity.isSupportedAudioContentType(response.header("Content-Type")))
+                ) {
                     throw IOException("Server returned a non-audio response")
                 }
                 if (!CloudStreamSecurity.isAcceptableContentLength(response.header("Content-Length"))) {
@@ -147,6 +155,12 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
                 }
                 finalizedFile = finalFile
                 coroutineContext.ensureActive()
+                // Ye Tracker: salva il brano nella cartella scelta con il nome del tracker; il
+                // player lo riprodurrà da lì. Senza cartella resta nella memoria privata dell'app.
+                val storedDocument = if (isYeTracker) {
+                    yeStore.store(finalFile, entity.title, entity.songId, entity.mimeType)
+                        ?.also { finalFile.delete() }
+                } else null
                 withContext(NonCancellable) {
                     val completed = dao.updateState(
                         downloadId = downloadId,
@@ -154,11 +168,18 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
                         state = OfflineDownloadStatus.COMPLETE.storageValue,
                         bytesDownloaded = copied,
                         totalBytes = total ?: copied,
-                        localPath = finalFile.absolutePath,
+                        localPath = storedDocument ?: finalFile.absolutePath,
                         errorMessage = null,
                         updatedAt = System.currentTimeMillis()
                     )
-                    if (completed == 0) finalFile.delete() else completedFile = finalFile
+                    when {
+                        completed == 0 && storedDocument != null -> YeLocalCopy.delete(applicationContext, storedDocument)
+                        completed == 0 -> finalFile.delete()
+                        storedDocument != null -> CloudDownloadNotifications.show(
+                            applicationContext, entity.title, R.string.cloud_download_saved_and_exported, failed = false
+                        )
+                        else -> completedFile = finalFile
+                    }
                     finalizedFile = null
                 }
                 Result.success()
@@ -274,6 +295,11 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
                     allowedHost = jellyfinRepository.serverUrl
                 )
             }
+            "https" -> if (isYeTrackerStreamUri(sourceUri)) {
+                DownloadSource(url = sourceUri, allowedHost = "https://${parsed.host}")
+            } else {
+                throw IOException("Unsupported cloud provider")
+            }
             else -> throw IOException("Unsupported cloud provider")
         }.also { source ->
             val host = source.allowedHost
@@ -289,6 +315,13 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
                 throw IOException("Unsafe cloud download URL")
             }
         }
+    }
+
+    /** I file del tracker possono arrivare come audio, video/mp4 (m4a) o tipo generico. */
+    private fun isYeTrackerContentType(header: String?): Boolean {
+        val type = header?.substringBefore(';')?.trim()?.lowercase() ?: return true
+        return type.startsWith("audio/") || type == "video/mp4" || type == "application/octet-stream" ||
+            type == "binary/octet-stream"
     }
 
     private data class DownloadSource(

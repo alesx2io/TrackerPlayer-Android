@@ -41,7 +41,7 @@ internal object UpdateNotifications {
         ensureChannel(context)
         val percent = progress?.let { (it * 100).toInt() }
         return NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.monochrome_player)
+            .setSmallIcon(R.drawable.ye_launcher_monochrome)
             .setContentTitle(context.getString(R.string.updates_status_downloading, versionName))
             .setProgress(100, percent ?: 0, percent == null)
             .setContentIntent(openUpdates(context))
@@ -93,7 +93,7 @@ internal object UpdateNotifications {
     }
 
     private fun builder(context: Context) = NotificationCompat.Builder(context, CHANNEL_ID)
-        .setSmallIcon(R.drawable.monochrome_player)
+        .setSmallIcon(R.drawable.ye_launcher_monochrome)
         .setAutoCancel(true)
 
     @SuppressLint("MissingPermission") // Checked in canPost.

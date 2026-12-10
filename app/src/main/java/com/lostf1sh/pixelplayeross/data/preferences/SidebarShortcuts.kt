@@ -6,11 +6,14 @@ package com.lostf1sh.pixelplayeross.data.preferences
  * never edited their shortcuts; the others can turn it on in Edit shortcuts.
  */
 object SidebarShortcutKeys {
+    const val TRACKER = "tracker"
+    const val DOWNLOADS = "downloads"
+    const val YE_MIGRATED = "ye_v2"
     const val HOME = "home"
     const val STATS = "stats"
     const val EQUALIZER = "equalizer"
     const val AUDIO_BOOKMARKS = "audio_bookmarks"
 
-    val ALL: List<String> = listOf(HOME, STATS, EQUALIZER, AUDIO_BOOKMARKS)
+    val ALL: List<String> = listOf(TRACKER, HOME, DOWNLOADS, STATS, EQUALIZER, AUDIO_BOOKMARKS)
     val DEFAULT: Set<String> = ALL.toSet()
 }
