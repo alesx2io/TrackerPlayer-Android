@@ -380,4 +380,6 @@
     <string name="ye_update_dialog_install">Aggiorna</string>
     <string name="ye_update_dialog_later">Più tardi</string>
     <string name="ye_update_dialog_notes">Novità</string>
+    <string name="ye_update_download_only">Scarica solo</string>
+    <string name="ye_update_download_only_started">Download in corso nella cartella Download: tocca la notifica quando ha finito per installarlo.</string>
 </resources>

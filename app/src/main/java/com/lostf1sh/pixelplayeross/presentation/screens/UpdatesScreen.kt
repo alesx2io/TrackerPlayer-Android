@@ -125,6 +125,14 @@ fun UpdatesScreen(
                     onOpenPrompt = { intent -> context.startActivitySafely(Intent(intent)) },
                     onOpenUrl = { url -> context.openUrl(url) },
                     onShowSwitch = { switchRelease = it.versionName },
+                    onDownloadOnly = { release ->
+                        val ok = viewModel.downloadOnly(release)
+                        android.widget.Toast.makeText(
+                            context,
+                            if (ok) R.string.ye_update_download_only_started else R.string.updates_error_download,
+                            android.widget.Toast.LENGTH_LONG
+                        ).show()
+                    },
                 )
             }
             item(key = "settings") {
@@ -192,6 +200,7 @@ private fun UpdateStatusCard(
     onOpenPrompt: (Intent) -> Unit,
     onOpenUrl: (String) -> Unit,
     onShowSwitch: (AppRelease) -> Unit,
+    onDownloadOnly: (AppRelease) -> Unit = {},
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -236,6 +245,7 @@ private fun UpdateStatusCard(
                         PrimaryAction(stringResource(R.string.updates_action_release_notes)) { onOpenUrl(status.release.pageUrl) }
                     } else {
                         PrimaryAction(stringResource(R.string.updates_action_install), onInstall)
+                        SecondaryAction(stringResource(R.string.ye_update_download_only)) { onDownloadOnly(status.release) }
                     }
                     SecondaryAction(stringResource(R.string.updates_action_release_notes)) {
                         onOpenUrl(status.release.pageUrl)

@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -85,8 +86,17 @@ fun YeUpdatePrompt(viewModel: YeUpdatePromptViewModel = hiltViewModel()) {
                     }) { Text(stringResource(R.string.ye_update_dialog_install)) }
                 },
                 dismissButton = {
-                    Column {
+                    Row {
                         TextButton(onClick = dismiss) { Text(stringResource(R.string.ye_update_dialog_later)) }
+                        TextButton(onClick = {
+                            dismiss()
+                            val ok = manager.downloadOnly(current.release)
+                            android.widget.Toast.makeText(
+                                context,
+                                if (ok) R.string.ye_update_download_only_started else R.string.updates_error_download,
+                                android.widget.Toast.LENGTH_LONG
+                            ).show()
+                        }) { Text(stringResource(R.string.ye_update_download_only)) }
                     }
                 }
             )

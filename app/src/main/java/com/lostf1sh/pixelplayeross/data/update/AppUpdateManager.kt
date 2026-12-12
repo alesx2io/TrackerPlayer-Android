@@ -261,6 +261,23 @@ class AppUpdateManager @Inject constructor(
         job = scope.launch { install(waiting.release, apk) }
     }
 
+    /**
+     * "Scarica solo": l'APK finisce in Download con DownloadManager (notifica di sistema);
+     * l'utente lo installa quando vuole toccandola o dal gestore file.
+     */
+    fun downloadOnly(release: AppRelease): Boolean = runCatching {
+        val dm = context.getSystemService(android.app.DownloadManager::class.java)
+        val name = "YePlayer-${release.versionName}.apk"
+        dm.enqueue(
+            android.app.DownloadManager.Request(android.net.Uri.parse(release.apkUrl))
+                .setTitle(name)
+                .setMimeType("application/vnd.android.package-archive")
+                .setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                .setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, name)
+        )
+        true
+    }.onFailure { Timber.w(it, "Download only failed") }.getOrDefault(false)
+
     fun canRequestPackageInstalls(): Boolean = context.packageManager.canRequestPackageInstalls()
 
     internal fun onInstallStatus(status: Int, confirmIntent: Intent?, message: String?) {

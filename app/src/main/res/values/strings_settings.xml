@@ -422,4 +422,6 @@
     <string name="ye_update_dialog_install">Update</string>
     <string name="ye_update_dialog_later">Later</string>
     <string name="ye_update_dialog_notes">What\'s new</string>
+    <string name="ye_update_download_only">Download only</string>
+    <string name="ye_update_download_only_started">Downloading to the Downloads folder: tap the notification when it\'s done to install it.</string>
 </resources>

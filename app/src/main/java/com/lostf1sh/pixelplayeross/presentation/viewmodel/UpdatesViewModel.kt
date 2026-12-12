@@ -67,6 +67,8 @@ class UpdatesViewModel @Inject constructor(
 
     fun cancel() = updateManager.cancel()
 
+    fun downloadOnly(release: com.lostf1sh.pixelplayeross.data.update.AppRelease) = updateManager.downloadOnly(release)
+
     fun dismissError() = updateManager.dismiss()
 
     /** Called when the screen resumes, e.g. after the user granted "install unknown apps". */
