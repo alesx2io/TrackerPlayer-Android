@@ -18,6 +18,7 @@ import com.google.android.material.color.utilities.SchemeFruitSalad
 import com.google.android.material.color.utilities.SchemeMonochrome
 import com.google.android.material.color.utilities.SchemeTonalSpot
 import com.google.android.material.color.utilities.SchemeVibrant
+import com.google.android.material.color.utilities.TonalPalette
 import com.lostf1sh.pixelplayeross.data.preferences.AlbumArtColorAccuracy
 import com.lostf1sh.pixelplayeross.data.preferences.AlbumArtPaletteStyle
 import androidx.core.graphics.scale
@@ -136,8 +137,10 @@ fun extractSeedColor(
 
 fun generateColorSchemeFromSeed(
     seedColor: Color,
-    paletteStyle: AlbumArtPaletteStyle = AlbumArtPaletteStyle.default
+    paletteStyle: AlbumArtPaletteStyle = AlbumArtPaletteStyle.default,
+    accuracyLevel: Int = AlbumArtColorAccuracy.DEFAULT
 ): ColorSchemePair {
+    val fidelity = AlbumArtColorAccuracy.clamp(accuracyLevel).toDouble() / AlbumArtColorAccuracy.MAX.toDouble()
     return runCatching {
         val seedArgb = seedColor.toArgb()
         val sourceHct = Hct.fromInt(seedArgb)
@@ -147,12 +150,12 @@ fun generateColorSchemeFromSeed(
             sourceHct = sourceHct,
             paletteStyle = paletteStyle,
             isDark = false
-        ).toComposeColorScheme()
+        ).withArtworkFidelity(sourceHct, fidelity).toComposeColorScheme()
         val darkScheme = createDynamicScheme(
             sourceHct = sourceHct,
             paletteStyle = paletteStyle,
             isDark = true
-        ).toComposeColorScheme()
+        ).withArtworkFidelity(sourceHct, fidelity).toComposeColorScheme()
         if (shouldForceNeutral) {
             ColorSchemePair(
                 light = lightScheme.toGrayscaleColorScheme(),
@@ -519,6 +522,42 @@ private fun blendArgb(firstArgb: Int, secondArgb: Int, ratio: Float): Int {
         ).roundToInt().coerceIn(0, 255)
 
     return (alpha shl 24) or (red shl 16) or (green shl 8) or blue
+}
+
+/**
+ * Precisione colore: gli stili Material fissano tinta e saturazione delle palette,
+ * per cui il solo seme più fedele non si vedeva. Qui ogni palette viene avvicinata
+ * alla tinta e alla saturazione reali della copertina, in proporzione al livello
+ * (0 = stile puro, 1 = colori della copertina). Toni e contrasti restano quelli dello stile.
+ */
+private fun DynamicScheme.withArtworkFidelity(source: Hct, fidelity: Double): DynamicScheme {
+    val f = fidelity.coerceIn(0.0, 1.0)
+    if (f <= 0.0) return this
+    val baseChroma = primaryPalette.chroma.coerceAtLeast(1.0)
+    val artChroma = source.chroma.coerceIn(6.0, 120.0)
+    fun pull(palette: TonalPalette, hueShare: Double, targetChroma: Double): TonalPalette =
+        TonalPalette.fromHueAndChroma(
+            lerpHue(palette.hue, source.hue, f * hueShare),
+            lerpDouble(palette.chroma, targetChroma, f)
+        )
+    // Le palette secondarie mantengono il rapporto di saturazione dello stile.
+    fun scaled(palette: TonalPalette) = artChroma * (palette.chroma / baseChroma)
+    return DynamicScheme(
+        sourceColorHct,
+        variant,
+        isDark,
+        contrastLevel,
+        pull(primaryPalette, 1.0, artChroma),
+        pull(secondaryPalette, 0.75, scaled(secondaryPalette)),
+        pull(tertiaryPalette, 0.5, scaled(tertiaryPalette)),
+        pull(neutralPalette, 1.0, (artChroma / 8.0).coerceAtMost(8.0)),
+        pull(neutralVariantPalette, 1.0, (artChroma / 5.0).coerceAtMost(12.0))
+    )
+}
+
+private fun lerpHue(from: Double, to: Double, fraction: Double): Double {
+    val delta = ((to - from + 540.0) % 360.0) - 180.0
+    return MathUtils.sanitizeDegreesDouble(from + delta * fraction.coerceIn(0.0, 1.0))
 }
 
 private fun lerpDouble(start: Double, stop: Double, fraction: Double): Double {
