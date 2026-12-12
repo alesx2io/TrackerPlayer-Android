@@ -305,7 +305,7 @@
     <string name="updates_installed_version">Yüklü: %1$s</string>
     <string name="updates_channel_stable">Kararlı</string>
     <string name="updates_channel_alpha">Alfa</string>
-    <string name="updates_channel_stable_source">Kararlı · F-Droid</string>
+    <string name="updates_channel_stable_source">GitHub · TrackerPlayer</string>
     <string name="updates_channel_alpha_source">Alfa · GitHub</string>
     <string name="updates_channel_title">Yayın kanalı</string>
     <string name="updates_channel_stable_description">F-Droid tarafından derlenip imzalanan, test edilmiş sürümler.</string>

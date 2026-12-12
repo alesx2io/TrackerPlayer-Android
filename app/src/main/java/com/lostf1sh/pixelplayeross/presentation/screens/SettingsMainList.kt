@@ -139,6 +139,8 @@ internal val mainSettingsEntries: List<MainSettingsEntry> = buildList {
         }
         .forEach { category -> add(MainSettingsEntry.Category(category)) }
     add(MainSettingsEntry.Category(SettingsCategory.DEVICE_CAPABILITIES))
+    // Aggiornamenti di Ye Player, dalle release di alesx2io/TrackerPlayer.
+    add(MainSettingsEntry.Destination.UPDATES)
     add(MainSettingsEntry.Category(SettingsCategory.ABOUT))
 }
 

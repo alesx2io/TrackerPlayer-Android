@@ -82,10 +82,29 @@ class AppReleaseSourceTest {
     }
 
     @Test
-    fun `installed channel follows the version name published by each pipeline`() {
-        assertThat(UpdateChannel.ofVersionName("0.3.0")).isEqualTo(UpdateChannel.STABLE)
-        assertThat(UpdateChannel.ofVersionName("0.3.0-alpha.16")).isEqualTo(UpdateChannel.ALPHA)
-        assertThat(UpdateChannel.ofVersionName("0.3.0-pr.137.ba94188")).isEqualTo(UpdateChannel.ALPHA)
+    fun `Ye Player has a single channel`() {
+        assertThat(UpdateChannel.ofVersionName("1.3.2")).isEqualTo(UpdateChannel.STABLE)
+        assertThat(UpdateChannel.ofVersionName("1.3.2-debug")).isEqualTo(UpdateChannel.STABLE)
+    }
+
+    @Test
+    fun `picks the newest release that ships an Android APK`() {
+        fun asset(name: String) = JSONObject().put("name", name).put("browser_download_url", "https://x.invalid/$name").put("size", 10)
+        val releases = JSONArray()
+            .put(JSONObject().put("tag_name", "v3").put("html_url", "https://x.invalid/v3")
+                .put("assets", JSONArray().put(asset("TrackerPlayer-ios-1.3.9.ipa"))))
+            .put(JSONObject().put("tag_name", "v2").put("html_url", "https://x.invalid/v2")
+                .put("assets", JSONArray().put(asset("TrackerPlayer-android-1.3.10.apk")).put(asset("SHA256SUMS.txt"))))
+            .put(JSONObject().put("tag_name", "v1").put("html_url", "https://x.invalid/v1")
+                .put("assets", JSONArray().put(asset("TrackerPlayer-android-1.3.9.apk"))))
+            .put(JSONObject().put("tag_name", "v0").put("draft", true)
+                .put("assets", JSONArray().put(asset("TrackerPlayer-android-9.0.0.apk"))))
+        val release = AppReleaseSource.parseLatestYeRelease(releases)!!
+        assertThat(release.versionName).isEqualTo("1.3.10")
+        assertThat(release.pageUrl).isEqualTo("https://x.invalid/v2")
+        assertThat(release.isNewerThan("1.3.9", 79)).isTrue()
+        assertThat(release.isNewerThan("1.3.10", 80)).isFalse()
+        assertThat(release.isNewerThan("1.4.0", 90)).isFalse()
     }
 
     private fun alphaRelease(versionName: String) = AppRelease(

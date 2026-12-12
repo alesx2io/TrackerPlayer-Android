@@ -287,12 +287,12 @@
     <string name="working_ellipsis">Elaborazione…</string>
     <string name="setcat_about_pixelplayer_title">Informazioni su Ye Player</string>
     <string name="updates_title">Aggiornamenti</string>
-    <string name="updates_settings_subtitle">Controllo versioni e canale di rilascio</string>
+    <string name="updates_settings_subtitle">Controlla, scarica e installa le nuove versioni</string>
     <string name="updates_check_row_title">Cerca aggiornamenti</string>
     <string name="updates_installed_version">Installata: %1$s</string>
     <string name="updates_channel_stable">Stabile</string>
     <string name="updates_channel_alpha">Alpha</string>
-    <string name="updates_channel_stable_source">Stabile · F-Droid</string>
+    <string name="updates_channel_stable_source">GitHub · TrackerPlayer</string>
     <string name="updates_channel_alpha_source">Alpha · GitHub</string>
     <string name="updates_channel_title">Canale di rilascio</string>
     <string name="updates_channel_stable_description">Release testate, compilate e firmate da F-Droid.</string>
@@ -301,7 +301,7 @@
     <string name="updates_auto_check_subtitle">Cerca aggiornamenti una volta al giorno e ti avvisa quando ne è disponibile uno.</string>
     <string name="updates_status_idle">Controlla se è disponibile una build più recente.</string>
     <string name="updates_status_checking">Ricerca aggiornamenti…</string>
-    <string name="updates_status_up_to_date">Hai l\'ultima build %1$s.</string>
+    <string name="updates_status_up_to_date">Hai già l\'ultima versione (%1$s).</string>
     <string name="updates_status_available">La versione %1$s è disponibile.</string>
     <string name="updates_status_reinstall">La versione %1$s si trova sul canale %2$s. Per cambiare canale è necessario reinstallare l\'app.</string>
     <string name="updates_status_reinstall_signature">La versione %1$s non può essere installata sopra questa build: è firmata con una chiave diversa o usa un nome di pacchetto diverso (ad esempio una build di debug).</string>
@@ -311,7 +311,7 @@
     <string name="updates_status_confirm">Conferma l\'installazione di %1$s nella richiesta di sistema.</string>
     <string name="updates_status_installing">Installazione di %1$s…</string>
     <string name="updates_error_check">Impossibile raggiungere il server degli aggiornamenti. Controlla la connessione e riprova.</string>
-    <string name="updates_error_nothing_published">Per questo dispositivo non è ancora stata pubblicata alcuna build su questo canale.</string>
+    <string name="updates_error_nothing_published">Non è ancora pubblicata nessuna build Android.</string>
     <string name="updates_error_download">Download non riuscito. Riprova.</string>
     <string name="updates_error_invalid_apk">Il file scaricato non è un aggiornamento per questa app.</string>
     <string name="updates_error_not_newer">La build scaricata non è più recente di quella installata.</string>
@@ -368,4 +368,16 @@
     <string name="playback_speed_custom_supporting">Da %1$s× a %2$s×, fino a due decimali</string>
     <string name="playback_speed_custom_error">Inserisci una velocità da %1$s× a %2$s×</string>
     <string name="playback_speed_multiplier_suffix">×</string>
+    <string name="ye_updates_mode_title">Quando esce una nuova versione</string>
+    <string name="ye_updates_mode_auto">Automatico</string>
+    <string name="ye_updates_mode_ask">Chiedi all\'apertura</string>
+    <string name="ye_updates_mode_manual">Manuale</string>
+    <string name="ye_updates_mode_auto_description">Ye Player controlla in background e quando lo apri, poi scarica e installa l\'aggiornamento da solo. La prima volta Android potrebbe chiederti di confermare.</string>
+    <string name="ye_updates_mode_ask_description">Quando apri l\'app ed è uscito un aggiornamento, Ye Player ti chiede se installarlo.</string>
+    <string name="ye_updates_mode_manual_description">Non succede niente da solo: usa Controlla aggiornamenti.</string>
+    <string name="ye_update_dialog_title">Aggiornamento disponibile</string>
+    <string name="ye_update_dialog_text">È uscito Ye Player %1$s (hai la %2$s). Vuoi scaricarlo e installarlo adesso?</string>
+    <string name="ye_update_dialog_install">Aggiorna</string>
+    <string name="ye_update_dialog_later">Più tardi</string>
+    <string name="ye_update_dialog_notes">Novità</string>
 </resources>

@@ -16,8 +16,8 @@ enum class UpdateChannel(val storageKey: String) {
          * The channel the running build was distributed through. CI-built alphas (and PR builds,
          * which share the CI key) carry a pre-release suffix; F-Droid builds the plain tag.
          */
-        fun ofVersionName(versionName: String): UpdateChannel =
-            if ('-' in versionName) ALPHA else STABLE
+        @Suppress("UNUSED_PARAMETER")
+        fun ofVersionName(versionName: String): UpdateChannel = STABLE // Ye Player: un solo canale
     }
 }
 
@@ -62,7 +62,8 @@ data class AppRelease(
 /** Whether [release] is newer than the running build, assuming both are on the same channel. */
 internal fun AppRelease.isNewerThan(installedVersionName: String, installedVersionCode: Long): Boolean =
     when (channel) {
-        UpdateChannel.STABLE -> (versionCode ?: 0L) > installedVersionCode
+        UpdateChannel.STABLE -> versionCode?.let { it > installedVersionCode }
+            ?: (AppReleaseSource.compareYeVersions(versionName, installedVersionName.substringBefore('-')) > 0)
         UpdateChannel.ALPHA -> {
             val candidate = AlphaVersion.parse(versionName) ?: return false
             // PR and other CI builds share the alpha signing key but have no alpha number;
@@ -71,3 +72,18 @@ internal fun AppRelease.isNewerThan(installedVersionName: String, installedVersi
             candidate > installed
         }
     }
+
+/** Ye Player: cosa fare quando esce una nuova versione. */
+enum class UpdateMode(val storageKey: String) {
+    /** Controlla in background e all'apertura, scarica e installa da solo. */
+    AUTO("auto"),
+    /** All'apertura dell'app chiede se aggiornare. */
+    ASK("ask"),
+    /** Solo con "Controlla aggiornamenti". */
+    MANUAL("manual");
+
+    companion object {
+        val DEFAULT = ASK
+        fun fromStorageKey(key: String?): UpdateMode = entries.firstOrNull { it.storageKey == key } ?: DEFAULT
+    }
+}

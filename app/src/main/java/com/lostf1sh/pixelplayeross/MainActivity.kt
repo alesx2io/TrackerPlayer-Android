@@ -455,6 +455,10 @@ class MainActivity : ComponentActivity() {
                             }
                         }
 
+                        if (!isBenchmarkMode) {
+                            com.lostf1sh.pixelplayeross.presentation.yetracker.YeUpdatePrompt()
+                        }
+
                         if (showCrashReportDialog && crashLogData != null) {
                             CrashReportDialog(
                                 crashLog = crashLogData!!,

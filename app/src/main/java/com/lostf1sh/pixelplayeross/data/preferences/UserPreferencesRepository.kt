@@ -115,7 +115,8 @@ constructor(
         // restoring them onto the other channel's install would offer a cross-signed update.
         PreferencesKeys.UPDATE_CHANNEL.name,
         PreferencesKeys.UPDATE_AUTO_CHECK.name,
-        PreferencesKeys.UPDATE_LAST_NOTIFIED_VERSION.name
+        PreferencesKeys.UPDATE_LAST_NOTIFIED_VERSION.name,
+        PreferencesKeys.UPDATE_MODE.name
     )
 
     private object PreferencesKeys {
@@ -296,6 +297,7 @@ constructor(
         val UPDATE_CHANNEL = stringPreferencesKey("update_channel")
         val UPDATE_AUTO_CHECK = booleanPreferencesKey("update_auto_check")
         val UPDATE_LAST_NOTIFIED_VERSION = stringPreferencesKey("update_last_notified_version")
+        val UPDATE_MODE = stringPreferencesKey("ye_update_mode")
     }
 
     /** Null until the user picks a channel; the updater then follows the installed build. */
@@ -314,6 +316,14 @@ constructor(
 
     suspend fun setUpdateAutoCheck(enabled: Boolean) {
         dataStore.edit { preferences -> preferences[PreferencesKeys.UPDATE_AUTO_CHECK] = enabled }
+    }
+
+    val updateModeFlow: Flow<com.lostf1sh.pixelplayeross.data.update.UpdateMode> = dataStore.data.map { preferences ->
+        com.lostf1sh.pixelplayeross.data.update.UpdateMode.fromStorageKey(preferences[PreferencesKeys.UPDATE_MODE])
+    }
+
+    suspend fun setUpdateMode(mode: com.lostf1sh.pixelplayeross.data.update.UpdateMode) {
+        dataStore.edit { preferences -> preferences[PreferencesKeys.UPDATE_MODE] = mode.storageKey }
     }
 
     suspend fun getLastNotifiedUpdateVersion(): String? =

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lostf1sh.pixelplayeross.data.update.AppUpdateManager
 import com.lostf1sh.pixelplayeross.data.update.UpdateChannel
+import com.lostf1sh.pixelplayeross.data.update.UpdateMode
 import com.lostf1sh.pixelplayeross.data.update.UpdateStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -19,6 +20,7 @@ data class UpdatesUiState(
     val installedChannel: UpdateChannel,
     val selectedChannel: UpdateChannel,
     val autoCheckEnabled: Boolean,
+    val updateMode: UpdateMode = UpdateMode.DEFAULT,
     val status: UpdateStatus,
 )
 
@@ -37,10 +39,15 @@ class UpdatesViewModel @Inject constructor(
 
     val uiState: StateFlow<UpdatesUiState> = combine(
         updateManager.selectedChannel,
-        updateManager.autoCheckEnabled,
+        updateManager.updateMode,
         updateManager.status,
-    ) { channel, autoCheck, status ->
-        initialState.copy(selectedChannel = channel, autoCheckEnabled = autoCheck, status = status)
+    ) { channel, mode, status ->
+        initialState.copy(
+            selectedChannel = channel,
+            autoCheckEnabled = mode != UpdateMode.MANUAL,
+            updateMode = mode,
+            status = status
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialState)
 
     init {
@@ -53,6 +60,8 @@ class UpdatesViewModel @Inject constructor(
     fun setChannel(channel: UpdateChannel) = updateManager.setChannel(channel)
 
     fun setAutoCheck(enabled: Boolean) = updateManager.setAutoCheck(enabled)
+
+    fun setUpdateMode(mode: UpdateMode) = updateManager.setUpdateMode(mode)
 
     fun downloadAndInstall() = updateManager.downloadAndInstall()
 

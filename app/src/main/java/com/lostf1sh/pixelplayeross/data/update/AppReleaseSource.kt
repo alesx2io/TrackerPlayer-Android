@@ -21,21 +21,19 @@ class AppReleaseSource @Inject constructor(
         .addInterceptor { chain ->
             chain.proceed(
                 chain.request().newBuilder()
-                    .header("User-Agent", "PixelPlayerOSS/${BuildConfig.VERSION_NAME} ($PROJECT_URL)")
+                    .header("User-Agent", "YePlayer/${BuildConfig.VERSION_NAME} ($PROJECT_URL)")
                     .build()
             )
         }
         .build()
 
-    /** Newest release of [channel], or null when the channel has nothing installable for this device. */
+    /**
+     * Ye Player: le build vengono pubblicate come release di alesx2io/TrackerPlayer, con l'APK
+     * universale `TrackerPlayer-android-<versione>.apk`. Il canale non conta più.
+     */
+    @Suppress("UNUSED_PARAMETER")
     suspend fun latest(channel: UpdateChannel): AppRelease? = withContext(Dispatchers.IO) {
-        when (channel) {
-            UpdateChannel.STABLE -> parseFdroidPackage(getJson("$FDROID_API/$PUBLISHED_PACKAGE"), PUBLISHED_PACKAGE)
-            UpdateChannel.ALPHA -> parseLatestAlpha(
-                JSONArray(getBody(GITHUB_RELEASES_API)),
-                supportedAbis = Build.SUPPORTED_ABIS.toList()
-            )
-        }
+        parseLatestYeRelease(JSONArray(getBody(YE_RELEASES_API)))
     }
 
     private fun getJson(url: String): JSONObject = JSONObject(getBody(url))
@@ -49,10 +47,48 @@ class AppReleaseSource @Inject constructor(
     }
 
     companion object {
-        private const val PROJECT_URL = "https://github.com/PixelPlayerHQ/PixelPlayerOSS"
+        private const val PROJECT_URL = "https://github.com/alesx2io/TrackerPlayer"
+        private const val YE_RELEASES_API =
+            "https://api.github.com/repos/alesx2io/TrackerPlayer/releases?per_page=20"
+        private val YE_APK = Regex("""^TrackerPlayer-android-(\d+(?:\.\d+)*)\.apk$""")
+
+        /** Release più recente (per versione) che contiene un APK Android. */
+        internal fun parseLatestYeRelease(releases: JSONArray): AppRelease? =
+            (0 until releases.length())
+                .mapNotNull { releases.optJSONObject(it) }
+                .filter { !it.optBoolean("draft") && !it.optBoolean("prerelease") }
+                .mapNotNull { release ->
+                    val assets = release.optJSONArray("assets") ?: return@mapNotNull null
+                    (0 until assets.length()).mapNotNull { assets.optJSONObject(it) }.firstNotNullOfOrNull { asset ->
+                        val version = YE_APK.matchEntire(asset.optString("name"))?.groupValues?.get(1)
+                            ?: return@firstNotNullOfOrNull null
+                        val url = asset.optString("browser_download_url").takeIf { it.isNotBlank() }
+                            ?: return@firstNotNullOfOrNull null
+                        AppRelease(
+                            channel = UpdateChannel.STABLE,
+                            versionName = version,
+                            versionCode = null,
+                            apkUrl = url,
+                            apkSizeBytes = asset.optLong("size", -1L).takeIf { it > 0 },
+                            pageUrl = release.optString("html_url").ifBlank { "$PROJECT_URL/releases" },
+                        )
+                    }
+                }
+                .maxWithOrNull { a, b -> compareYeVersions(a.versionName, b.versionName) }
+
+        /** Confronta "1.3.10" e "1.3.2" numero per numero. */
+        internal fun compareYeVersions(a: String, b: String): Int {
+            val x = a.split('.', '-').map { it.toIntOrNull() ?: 0 }
+            val y = b.split('.', '-').map { it.toIntOrNull() ?: 0 }
+            for (i in 0 until maxOf(x.size, y.size)) {
+                val c = (x.getOrElse(i) { 0 }).compareTo(y.getOrElse(i) { 0 })
+                if (c != 0) return c
+            }
+            return 0
+        }
 
         /** Release applicationId; debug builds add a suffix but should still see real releases. */
-        internal const val PUBLISHED_PACKAGE = "com.lostf1sh.pixelplayeross"
+        internal const val PUBLISHED_PACKAGE = "com.yeplayer.app"
         private const val FDROID_API = "https://f-droid.org/api/v1/packages"
         private const val FDROID_REPO = "https://f-droid.org/repo"
         private const val GITHUB_RELEASES_API =

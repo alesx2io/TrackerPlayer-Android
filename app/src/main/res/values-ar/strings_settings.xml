@@ -292,7 +292,7 @@
     <string name="updates_installed_version">المثبّت: %1$s</string>
     <string name="updates_channel_stable">مستقر</string>
     <string name="updates_channel_alpha">ألفا</string>
-    <string name="updates_channel_stable_source">مستقر · F-Droid</string>
+    <string name="updates_channel_stable_source">GitHub · TrackerPlayer</string>
     <string name="updates_channel_alpha_source">ألفا · GitHub</string>
     <string name="updates_channel_title">قناة الإصدار</string>
     <string name="updates_channel_stable_description">إصدارات مختبرة تُبنى وتُوقَّع بواسطة F-Droid.</string>

@@ -356,12 +356,12 @@
 
     <!-- Updates -->
     <string name="updates_title">Updates</string>
-    <string name="updates_settings_subtitle">Version checks and release channel</string>
+    <string name="updates_settings_subtitle">Check, download and install new versions</string>
     <string name="updates_check_row_title">Check for updates</string>
     <string name="updates_installed_version">Installed: %1$s</string>
     <string name="updates_channel_stable">Stable</string>
     <string name="updates_channel_alpha">Alpha</string>
-    <string name="updates_channel_stable_source">Stable · F-Droid</string>
+    <string name="updates_channel_stable_source">GitHub · TrackerPlayer</string>
     <string name="updates_channel_alpha_source">Alpha · GitHub</string>
     <string name="updates_channel_title">Release channel</string>
     <string name="updates_channel_stable_description">Tested releases built and signed by F-Droid.</string>
@@ -370,7 +370,7 @@
     <string name="updates_auto_check_subtitle">Look for updates once a day and notify you when one is available.</string>
     <string name="updates_status_idle">Check whether a newer build is available.</string>
     <string name="updates_status_checking">Checking for updates…</string>
-    <string name="updates_status_up_to_date">You\'re on the latest %1$s build.</string>
+    <string name="updates_status_up_to_date">You\'re on the latest version (%1$s).</string>
     <string name="updates_status_available">Version %1$s is available.</string>
     <string name="updates_status_reinstall">Version %1$s is on the %2$s channel. Switching channels requires reinstalling the app.</string>
     <string name="updates_status_reinstall_signature">Version %1$s can\'t be installed over this build: it is signed with a different key or uses a different package name (for example, a debug build).</string>
@@ -380,7 +380,7 @@
     <string name="updates_status_confirm">Confirm the installation of %1$s in the system prompt.</string>
     <string name="updates_status_installing">Installing %1$s…</string>
     <string name="updates_error_check">Couldn\'t reach the update server. Check your connection and try again.</string>
-    <string name="updates_error_nothing_published">No build for this device is published on this channel yet.</string>
+    <string name="updates_error_nothing_published">No Android build is published yet.</string>
     <string name="updates_error_download">The download failed. Try again.</string>
     <string name="updates_error_invalid_apk">The downloaded file isn\'t an update for this app.</string>
     <string name="updates_error_not_newer">The downloaded build isn\'t newer than the installed one.</string>
@@ -410,4 +410,16 @@
     <string name="updates_notification_text">Ye Player %1$s is ready to install.</string>
     <string name="updates_notification_confirm_title">Finish updating Ye Player</string>
     <string name="updates_notification_confirm_text">Tap to confirm the installation.</string>
+    <string name="ye_updates_mode_title">When a new version comes out</string>
+    <string name="ye_updates_mode_auto">Automatic</string>
+    <string name="ye_updates_mode_ask">Ask when I open the app</string>
+    <string name="ye_updates_mode_manual">Manual</string>
+    <string name="ye_updates_mode_auto_description">Ye Player checks in the background and when you open it, then downloads and installs the update by itself. Android may ask you to confirm the first time.</string>
+    <string name="ye_updates_mode_ask_description">When you open the app and an update is out, Ye Player asks whether to install it.</string>
+    <string name="ye_updates_mode_manual_description">Nothing happens by itself: use Check for updates.</string>
+    <string name="ye_update_dialog_title">Update available</string>
+    <string name="ye_update_dialog_text">Ye Player %1$s is out (you have %2$s). Download and install it now?</string>
+    <string name="ye_update_dialog_install">Update</string>
+    <string name="ye_update_dialog_later">Later</string>
+    <string name="ye_update_dialog_notes">What\'s new</string>
 </resources>

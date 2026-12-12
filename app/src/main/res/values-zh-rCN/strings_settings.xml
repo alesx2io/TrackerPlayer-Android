@@ -307,7 +307,7 @@
     <string name="updates_installed_version">已安装：%1$s</string>
     <string name="updates_channel_stable">稳定版</string>
     <string name="updates_channel_alpha">Alpha 版</string>
-    <string name="updates_channel_stable_source">稳定版 · F-Droid</string>
+    <string name="updates_channel_stable_source">GitHub · TrackerPlayer</string>
     <string name="updates_channel_alpha_source">Alpha 版 · GitHub</string>
     <string name="updates_channel_title">发布渠道</string>
     <string name="updates_channel_stable_description">由 F-Droid 构建并签名的经过测试的发布版。</string>

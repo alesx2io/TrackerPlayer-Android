@@ -292,7 +292,7 @@
     <string name="updates_installed_version">Installiert: %1$s</string>
     <string name="updates_channel_stable">Stabil</string>
     <string name="updates_channel_alpha">Alpha</string>
-    <string name="updates_channel_stable_source">Stabil · F-Droid</string>
+    <string name="updates_channel_stable_source">GitHub · TrackerPlayer</string>
     <string name="updates_channel_alpha_source">Alpha · GitHub</string>
     <string name="updates_channel_title">Release-Kanal</string>
     <string name="updates_channel_stable_description">Getestete Releases, die von F-Droid gebaut und signiert werden.</string>

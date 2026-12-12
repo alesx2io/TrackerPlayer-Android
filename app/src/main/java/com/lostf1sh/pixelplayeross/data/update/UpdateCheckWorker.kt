@@ -16,6 +16,7 @@ import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.util.concurrent.TimeUnit
@@ -44,6 +45,12 @@ class UpdateCheckWorker @AssistedInject constructor(
         // Channel switches need the user's hands; only same-channel updates are worth a nudge.
         if (available.requiresReinstall) return Result.success()
 
+        if (updateManager.updateMode.first() == UpdateMode.AUTO) {
+            // Automatico: scarica e installa. Da Android 12, se l'app è l'installer di se stessa,
+            // non serve conferma; altrimenti arriva la notifica "Conferma installazione".
+            updateManager.installInBackground(available.release)
+            return Result.success()
+        }
         val versionName = available.release.versionName
         if (preferences.getLastNotifiedUpdateVersion() == versionName) return Result.success()
         if (UpdateNotifications.showUpdateAvailable(applicationContext, versionName)) {

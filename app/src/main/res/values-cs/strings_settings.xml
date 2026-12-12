@@ -320,7 +320,7 @@
     <string name="updates_installed_version">Nainstalováno: %1$s</string>
     <string name="updates_channel_stable">Stabilní</string>
     <string name="updates_channel_alpha">Alfa</string>
-    <string name="updates_channel_stable_source">Stabilní · F-Droid</string>
+    <string name="updates_channel_stable_source">GitHub · TrackerPlayer</string>
     <string name="updates_channel_alpha_source">Alfa · GitHub</string>
     <string name="updates_channel_title">Kanál vydání</string>
     <string name="updates_channel_stable_description">Otestované verze sestavené a podepsané službou F-Droid.</string>

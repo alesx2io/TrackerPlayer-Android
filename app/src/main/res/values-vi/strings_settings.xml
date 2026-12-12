@@ -319,7 +319,7 @@
     <string name="updates_installed_version">Phiên bản hiện tại: %1$s</string>
     <string name="updates_channel_stable">Ổn định (Stable)</string>
     <string name="updates_channel_alpha">Thử nghiệm (Alpha)</string>
-    <string name="updates_channel_stable_source">Bản phát hành chính thức</string>
+    <string name="updates_channel_stable_source">GitHub · TrackerPlayer</string>
     <string name="updates_channel_alpha_source">Bản phát hành sớm từ GitHub</string>
     <string name="updates_channel_title">Kênh cập nhật</string>
     <string name="updates_channel_stable_description">Nhận các bản cập nhật đã được kiểm thử kỹ lưỡng</string>

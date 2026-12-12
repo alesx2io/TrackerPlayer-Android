@@ -60,6 +60,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.update.AppRelease
 import com.lostf1sh.pixelplayeross.data.update.UpdateChannel
+import com.lostf1sh.pixelplayeross.data.update.UpdateMode
 import com.lostf1sh.pixelplayeross.data.update.UpdateError
 import com.lostf1sh.pixelplayeross.data.update.UpdateStatus
 import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerHeight
@@ -129,35 +130,26 @@ fun UpdatesScreen(
             item(key = "settings") {
                 ExpressiveSettingsGroup {
                     ThemeSelectorItem(
-                        label = stringResource(R.string.updates_channel_title),
+                        label = stringResource(R.string.ye_updates_mode_title),
                         description = stringResource(
-                            when (state.selectedChannel) {
-                                UpdateChannel.STABLE -> R.string.updates_channel_stable_description
-                                UpdateChannel.ALPHA -> R.string.updates_channel_alpha_description
+                            when (state.updateMode) {
+                                UpdateMode.AUTO -> R.string.ye_updates_mode_auto_description
+                                UpdateMode.ASK -> R.string.ye_updates_mode_ask_description
+                                UpdateMode.MANUAL -> R.string.ye_updates_mode_manual_description
                             }
                         ),
                         options = mapOf(
-                            UpdateChannel.STABLE.storageKey to stringResource(R.string.updates_channel_stable_source),
-                            UpdateChannel.ALPHA.storageKey to stringResource(R.string.updates_channel_alpha_source),
+                            UpdateMode.AUTO.storageKey to stringResource(R.string.ye_updates_mode_auto),
+                            UpdateMode.ASK.storageKey to stringResource(R.string.ye_updates_mode_ask),
+                            UpdateMode.MANUAL.storageKey to stringResource(R.string.ye_updates_mode_manual),
                         ),
                         optionDescriptions = mapOf(
-                            UpdateChannel.STABLE.storageKey to stringResource(R.string.updates_channel_stable_description),
-                            UpdateChannel.ALPHA.storageKey to stringResource(R.string.updates_channel_alpha_description),
+                            UpdateMode.AUTO.storageKey to stringResource(R.string.ye_updates_mode_auto_description),
+                            UpdateMode.ASK.storageKey to stringResource(R.string.ye_updates_mode_ask_description),
+                            UpdateMode.MANUAL.storageKey to stringResource(R.string.ye_updates_mode_manual_description),
                         ),
-                        selectedKey = state.selectedChannel.storageKey,
-                        onSelectionChanged = { key ->
-                            UpdateChannel.fromStorageKey(key)?.let(viewModel::setChannel)
-                        },
-                        leadingIcon = {
-                            Icon(Icons.Rounded.NewReleases, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-                        }
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    SwitchSettingItem(
-                        title = stringResource(R.string.updates_auto_check_title),
-                        subtitle = stringResource(R.string.updates_auto_check_subtitle),
-                        checked = state.autoCheckEnabled,
-                        onCheckedChange = viewModel::setAutoCheck,
+                        selectedKey = state.updateMode.storageKey,
+                        onSelectionChanged = { key -> viewModel.setUpdateMode(UpdateMode.fromStorageKey(key)) },
                         leadingIcon = {
                             Icon(Icons.Rounded.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
                         }
@@ -240,7 +232,8 @@ private fun UpdateStatusCard(
                 is UpdateStatus.UpToDate -> SecondaryAction(stringResource(R.string.updates_action_check_again), onCheck)
                 is UpdateStatus.Available -> {
                     if (status.requiresReinstall) {
-                        PrimaryAction(stringResource(R.string.updates_action_switch)) { onShowSwitch(status.release) }
+                        // Firma diversa (es. build di debug): si scarica a mano dalla pagina della release.
+                        PrimaryAction(stringResource(R.string.updates_action_release_notes)) { onOpenUrl(status.release.pageUrl) }
                     } else {
                         PrimaryAction(stringResource(R.string.updates_action_install), onInstall)
                     }
@@ -289,7 +282,7 @@ private fun statusMessage(state: UpdatesUiState): String = when (val status = st
     UpdateStatus.Checking -> stringResource(R.string.updates_status_checking)
     is UpdateStatus.UpToDate -> stringResource(
         R.string.updates_status_up_to_date,
-        stringResource(channelLabel(status.channel))
+        state.installedVersion
     )
     is UpdateStatus.Available -> when {
         !status.requiresReinstall -> stringResource(R.string.updates_status_available, status.release.versionName)

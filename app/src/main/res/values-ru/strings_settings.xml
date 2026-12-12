@@ -292,7 +292,7 @@
     <string name="updates_installed_version">Установлена: %1$s</string>
     <string name="updates_channel_stable">Стабильный</string>
     <string name="updates_channel_alpha">Альфа</string>
-    <string name="updates_channel_stable_source">Стабильный · F-Droid</string>
+    <string name="updates_channel_stable_source">GitHub · TrackerPlayer</string>
     <string name="updates_channel_alpha_source">Альфа · GitHub</string>
     <string name="updates_channel_title">Канал выпуска</string>
     <string name="updates_channel_stable_description">Проверенные выпуски, собранные и подписанные F-Droid.</string>

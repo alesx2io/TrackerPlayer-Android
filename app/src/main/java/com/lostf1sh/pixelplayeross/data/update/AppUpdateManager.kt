@@ -81,10 +81,42 @@ class AppUpdateManager @Inject constructor(
     val selectedChannel: Flow<UpdateChannel> =
         preferences.updateChannelFlow.map { it ?: installedChannel }
 
-    /** F-Droid already notifies its users, so background checks are opt-in there. */
-    val autoCheckEnabled: Flow<Boolean> =
-        // Ye Player: è un fork, gli aggiornamenti di PixelPlayer installerebbero un'altra app.
-        preferences.updateAutoCheckFlow.map { false }
+    val updateMode: Flow<UpdateMode> = preferences.updateModeFlow
+
+    /** Controllo giornaliero in background: attivo in Automatico e in Chiedi. */
+    val autoCheckEnabled: Flow<Boolean> = updateMode.map { it != UpdateMode.MANUAL }
+
+    fun setUpdateMode(mode: UpdateMode) {
+        scope.launch { preferences.setUpdateMode(mode) }
+    }
+
+    /** Release già proposta all'apertura in questa sessione: non la richiediamo a ogni schermata. */
+    @Volatile
+    var launchPromptHandled: String? = null
+
+    /**
+     * All'apertura dell'app. In Automatico l'aggiornamento parte da solo; in Chiedi resta
+     * [UpdateStatus.Available] e l'interfaccia mostra la richiesta.
+     */
+    fun checkOnLaunch() {
+        scope.launch {
+            val mode = updateMode.first()
+            if (mode == UpdateMode.MANUAL || _status.value != UpdateStatus.Idle) return@launch
+            runCheck()
+            val available = _status.value as? UpdateStatus.Available ?: return@launch
+            if (mode == UpdateMode.AUTO && !available.requiresReinstall) downloadAndInstall()
+        }
+    }
+
+    /** Usato dal controllo in background in Automatico: scarica e installa senza interfaccia. */
+    suspend fun installInBackground(release: AppRelease) {
+        if (_status.value !is UpdateStatus.Idle && _status.value !is UpdateStatus.UpToDate &&
+            _status.value !is UpdateStatus.Failed && _status.value !is UpdateStatus.Available
+        ) return
+        _status.value = UpdateStatus.Available(release, requiresReinstall = false)
+        downloadAndInstall()
+        job?.join()
+    }
 
     private val _status = MutableStateFlow<UpdateStatus>(UpdateStatus.Idle)
     val status: StateFlow<UpdateStatus> = _status.asStateFlow()
@@ -391,7 +423,7 @@ class AppUpdateManager @Inject constructor(
     private fun updatesDir() = File(context.cacheDir, UPDATES_DIR)
 
     private fun downloadedApk(release: AppRelease) =
-        File(updatesDir(), "PixelPlayerOSS-${release.versionName}.apk")
+        File(updatesDir(), "YePlayer-${release.versionName}.apk")
 
     private companion object {
         const val UPDATES_DIR = "updates"
